@@ -5,80 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Triad Flow Pro</title>
     <style>
-        :root { 
-            --bg: #121212; 
-            --card: #1e1e1e; 
-            --accent: #00e676; 
-            --text: #e0e0e0; 
-            --secondary: #2979ff;
-        }
-        body { 
-            font-family: 'Segoe UI', system-ui, sans-serif; 
-            background: var(--bg); 
-            color: var(--text); 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            padding: 20px; 
-            margin: 0;
-        }
-        .container { 
-            max-width: 500px; 
-            width: 100%; 
-            background: var(--card); 
-            padding: 25px; 
-            border-radius: 15px; 
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5); 
-        }
-        .controls { 
-            display: grid; 
-            grid-template-columns: 1fr 1fr; 
-            gap: 15px; 
-            margin-bottom: 20px; 
-        }
+        :root { --bg: #121212; --card: #1e1e1e; --accent: #00e676; --text: #e0e0e0; --secondary: #2979ff; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        .container { max-width: 500px; width: 100%; background: var(--card); padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
         .control-group { display: flex; flex-direction: column; }
-        label { font-size: 0.7rem; color: #888; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; }
-        select, input { 
-            background: #333; 
-            border: 1px solid #444; 
-            color: #fff; 
-            padding: 10px; 
-            border-radius: 5px; 
-            font-size: 1rem;
-        }
-        
-        .display { 
-            background: #252525; 
-            padding: 20px; 
-            border-radius: 10px; 
-            display: flex; 
-            justify-content: space-around; 
-            margin-bottom: 20px; 
-            border-bottom: 4px solid var(--accent); 
-        }
+        label { font-size: 0.7rem; color: #888; margin-bottom: 4px; text-transform: uppercase; }
+        select, input { background: #333; border: 1px solid #444; color: #fff; padding: 10px; border-radius: 5px; font-size: 1rem; }
+        .display { background: #252525; padding: 20px; border-radius: 10px; display: flex; justify-content: space-around; margin-bottom: 20px; border-bottom: 4px solid var(--accent); }
         .chord-box { text-align: center; flex: 1; }
         .next-box { opacity: 0.4; border-left: 1px solid #444; }
         .chord-name { font-size: 2.8rem; font-weight: bold; margin: 5px 0; }
-        .fret-nums { font-size: 1.4rem; color: var(--accent); letter-spacing: 4px; font-family: 'Courier New', monospace; font-weight: bold; }
+        .fret-nums { font-size: 1.4rem; color: var(--accent); letter-spacing: 4px; font-family: monospace; font-weight: bold; }
         .inv-label { font-size: 0.8rem; color: var(--secondary); font-weight: bold; text-transform: uppercase; }
-
         .metronome { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; }
         .beat { width: 14px; height: 14px; border-radius: 50%; background: #444; transition: transform 0.1s; }
         .beat.active { background: var(--accent); transform: scale(1.3); box-shadow: 0 0 12px var(--accent); }
-
-        button { 
-            width: 100%; 
-            padding: 18px; 
-            font-size: 1.1rem; 
-            font-weight: bold; 
-            border: none; 
-            border-radius: 8px; 
-            cursor: pointer; 
-            transition: background 0.2s;
-        }
+        button { width: 100%; padding: 18px; font-size: 1.1rem; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; }
         .btn-start { background: var(--accent); color: #000; }
         .btn-stop { background: #ff5252; color: #fff; }
-        
         #log { margin-top: 15px; font-size: 0.75rem; color: #666; font-family: monospace; width: 100%; text-align: center; }
     </style>
 </head>
@@ -86,51 +31,32 @@
 
 <div class="container">
     <h2 style="text-align: center; margin-top: 0; letter-spacing: 2px;">TRIAD FLOW</h2>
-    
     <div class="controls">
         <div class="control-group"><label>Key</label>
             <select id="key"><option>C</option><option>G</option><option>D</option><option>A</option><option>E</option><option>B</option><option>F#</option><option>Db</option><option>Ab</option><option>Eb</option><option>Bb</option><option>F</option></select>
         </div>
         <div class="control-group"><label>Mode</label>
-            <select id="mode"><option value="major">Major</option><option value="minor">Natural Minor</option></select>
+            <select id="mode"><option value="major">Major</option><option value="minor">Minor</option></select>
         </div>
         <div class="control-group"><label>BPM</label><input type="number" id="bpm" value="80"></div>
         <div class="control-group"><label>Strings</label>
-            <select id="strings"><option value="123">1-2-3 (E-B-G)</option><option value="234">2-3-4 (B-G-D)</option><option value="345">3-4-5 (G-D-A)</option></select>
+            <select id="strings"><option value="123">1-2-3</option><option value="234">2-3-4</option><option value="345">3-4-5</option></select>
         </div>
         <div class="control-group"><label>Fret Min</label><input type="number" id="fmin" value="0"></div>
         <div class="control-group"><label>Fret Max</label><input type="number" id="fmax" value="12"></div>
     </div>
-
-    <div class="metronome">
-        <div class="beat" id="b0"></div><div class="beat" id="b1"></div><div class="beat" id="b2"></div><div class="beat" id="b3"></div>
-    </div>
-
+    <div class="metronome"><div class="beat" id="b0"></div><div class="beat" id="b1"></div><div class="beat" id="b2"></div><div class="beat" id="b3"></div></div>
     <div class="display">
-        <div class="chord-box">
-            <div class="inv-label" id="c-inv">ROOT</div>
-            <div class="chord-name" id="c-name">--</div>
-            <div class="fret-nums" id="c-frets">0 0 0</div>
-        </div>
-        <div class="chord-box next-box">
-            <div class="inv-label" id="n-inv">--</div>
-            <div class="chord-name" id="n-name">--</div>
-            <div class="fret-nums" id="n-frets">0 0 0</div>
-        </div>
+        <div class="chord-box"><div class="inv-label" id="c-inv">ROOT</div><div class="chord-name" id="c-name">--</div><div class="fret-nums" id="c-frets">0 0 0</div></div>
+        <div class="chord-box next-box"><div class="inv-label" id="n-inv">--</div><div class="chord-name" id="n-name">--</div><div class="fret-nums" id="n-frets">0 0 0</div></div>
     </div>
-
     <button id="mainBtn" class="btn-start">START PRACTICE</button>
     <div id="log">Status: Ready</div>
 </div>
 
 <script>
 const NOTES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-// Standard MIDI pitches for open strings
-const STRING_BASES = { 
-    "123": [64, 59, 55], // E4, B3, G3
-    "234": [59, 55, 50], // B3, G3, D3
-    "345": [55, 50, 45]  // G3, D3, A2
-}; 
+const STRING_BASES = { "123": [64, 59, 55], "234": [59, 55, 50], "345": [55, 50, 45] }; 
 
 let audioCtx = null;
 let isRunning = false;
@@ -140,118 +66,58 @@ let timerId = null;
 let currentVoicing = null;
 let nextVoicing = null;
 
-function log(msg) { document.getElementById('log').innerText = "Status: " + msg; }
+const log = (msg) => document.getElementById('log').innerText = "Status: " + msg;
 
 function getDiatonicChords(key, mode) {
     const rootIdx = NOTES.indexOf(key);
     const intervals = mode === 'major' ? [0,2,4,5,7,9,11] : [0,2,3,5,7,8,10];
     return intervals.map((step, i) => {
-        const r = (rootIdx + step) % 12;
-        const t = (rootIdx + intervals[(i+2)%7]) % 12;
-        const f = (rootIdx + intervals[(i+4)%7]) % 12;
+        const r = (rootIdx + step) % 12, t = (rootIdx + intervals[(i+2)%7]) % 12, f = (rootIdx + intervals[(i+4)%7]) % 12;
         let name = NOTES[r];
-        const thirdInt = (t - r + 12) % 12;
-        const fifthInt = (f - r + 12) % 12;
-        if(thirdInt === 3) name += "m";
-        if(fifthInt === 6) name = NOTES[r] + "dim";
+        if(((t - r + 12) % 12) === 3) name += "m";
+        if(((f - r + 12) % 12) === 6) name = NOTES[r] + "dim";
         return { name, pitches: [r, t, f] };
     });
 }
 
 function findBestVoicing(chord, prevFrets, stringSet, minF, maxF) {
-    const basePitches = STRING_BASES[stringSet];
-    const inversions = [[0,1,2],[1,2,0],[2,0,1]];
-    let candidates = [];
-
+    const basePitches = STRING_BASES[stringSet], inversions = [[0,1,2],[1,2,0],[2,0,1]], candidates = [];
     inversions.forEach((indices, invIdx) => {
         const triadPitches = indices.map(i => chord.pitches[i]);
-        
-        // Search across 3 octaves to find valid positions in the fret range
-        for (let octaveShift = -1; octaveShift <= 2; octaveShift++) {
-            let frets = triadPitches.map((p, i) => {
-                let f = (p - (basePitches[i] % 12) + 12) % 12;
-                f += (octaveShift * 12);
-                return f;
-            });
-
-            const span = Math.max(...frets) - Math.min(...frets);
-            const inRange = Math.min(...frets) >= minF && Math.max(...frets) <= maxF;
-
-            if (inRange && span <= 4) { // Tight 4-fret span for guitarists
+        for (let oct = -1; oct <= 2; oct++) {
+            let frets = triadPitches.map((p, i) => ((p - (basePitches[i] % 12) + 12) % 12) + (oct * 12));
+            if (Math.min(...frets) >= minF && Math.max(...frets) <= maxF && (Math.max(...frets) - Math.min(...frets)) <= 4) {
                 let move = prevFrets ? frets.reduce((s, f, i) => s + Math.abs(f - prevFrets[i]), 0) : 0;
-                candidates.push({ 
-                    name: chord.name, 
-                    frets, 
-                    inv: ["Root", "1st Inv", "2nd Inv"][invIdx], 
-                    pitches: triadPitches,
-                    move 
-                });
+                candidates.push({ name: chord.name, frets, inv: ["Root", "1st Inv", "2nd Inv"][invIdx], move });
             }
         }
     });
-
-    if (candidates.length === 0) return null;
-    candidates.sort((a, b) => a.move - b.move);
-    return candidates[0];
+    return candidates.sort((a, b) => a.move - b.move)[0] || null;
 }
 
-function playClick(time, freq) {
-    const osc = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    osc.frequency.setValueAtTime(freq, time);
-    g.gain.setValueAtTime(0.15, time);
-    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.08);
+function playTone(time, freq, type='sine', vol=0.1, len=0.1) {
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(vol, time); g.gain.exponentialRampToValueAtTime(0.0001, time + len);
     osc.connect(g); g.connect(audioCtx.destination);
-    osc.start(time); osc.stop(time + 0.1);
-}
-
-function playChord(voicing, time) {
-    if(!voicing) return;
-    voicing.frets.forEach((f, i) => {
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        const midi = STRING_BASES[document.getElementById('strings').value][i] + f;
-        osc.frequency.setValueAtTime(440 * Math.pow(2, (midi - 69) / 12), time);
-        g.gain.setValueAtTime(0, time);
-        g.gain.linearRampToValueAtTime(0.08, time + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.0001, time + 1.5);
-        osc.connect(g); g.connect(audioCtx.destination);
-        osc.start(time); osc.stop(time + 1.6);
-    });
+    osc.start(time); osc.stop(time + len + 0.1);
 }
 
 function updateLogic() {
-    const key = document.getElementById('key').value;
-    const mode = document.getElementById('mode').value;
-    const strSet = document.getElementById('strings').value;
-    const minF = parseInt(document.getElementById('fmin').value) || 0;
-    const maxF = parseInt(document.getElementById('fmax').value) || 12;
-    const chords = getDiatonicChords(key, mode);
-
+    const key = document.getElementById('key').value, mode = document.getElementById('mode').value, strSet = document.getElementById('strings').value;
+    const minF = parseInt(document.getElementById('fmin').value) || 0, maxF = parseInt(document.getElementById('fmax').value) || 12, chords = getDiatonicChords(key, mode);
     if (!nextVoicing) {
-        for(let c of chords) {
-            currentVoicing = findBestVoicing(c, null, strSet, minF, maxF);
-            if(currentVoicing) break;
-        }
-    } else {
-        currentVoicing = nextVoicing;
-    }
+        for(let c of chords) { currentVoicing = findBestVoicing(c, null, strSet, minF, maxF); if(currentVoicing) break; }
+    } else currentVoicing = nextVoicing;
 
-    if (!currentVoicing) {
-        log("Error: Range too narrow for triads.");
-        return false;
-    }
-
-    let nextData;
-    let attempts = 0;
+    if (!currentVoicing) { log("Range Error!"); return false; }
+    let nextData, attempts = 0;
     do { 
         nextData = chords[Math.floor(Math.random() * chords.length)]; 
         nextVoicing = findBestVoicing(nextData, currentVoicing.frets, strSet, minF, maxF);
-        attempts++;
-    } while ((!nextVoicing || nextData.name === currentVoicing.name) && attempts < 30);
-
+    } while ((!nextVoicing || nextData.name === currentVoicing.name) && attempts++ < 30);
+    
     if (!nextVoicing) nextVoicing = currentVoicing;
-
     document.getElementById('c-name').innerText = currentVoicing.name;
     document.getElementById('c-inv').innerText = currentVoicing.inv;
     document.getElementById('c-frets').innerText = currentVoicing.frets.join(' ');
@@ -264,49 +130,31 @@ function updateLogic() {
 function scheduler() {
     if (!isRunning) return;
     while (nextNoteTime < audioCtx.currentTime + 0.1) {
-        if (currentBeat === 0) {
-            if(!updateLogic()) { stopApp(); return; }
-            playChord(currentVoicing, nextNoteTime);
+        if (currentBeat === 0) { if(!updateLogic()) { stopApp(); return; } 
+            currentVoicing.frets.forEach((f, i) => {
+                const midi = STRING_BASES[document.getElementById('strings').value][i] + f;
+                playTone(nextNoteTime, 440 * Math.pow(2, (midi - 69) / 12), 'triangle', 0.08, 1.2);
+            });
         }
-        playClick(nextNoteTime, currentBeat === 0 ? 900 : 450);
-        
+        playTone(nextNoteTime, currentBeat === 0 ? 880 : 440, 'sine', 0.15, 0.05);
         const bIdx = currentBeat;
-        setTimeout(() => {
-            document.querySelectorAll('.beat').forEach((b, i) => b.classList.toggle('active', i === bIdx));
-        }, Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000));
-
+        setTimeout(() => document.querySelectorAll('.beat').forEach((b, i) => b.classList.toggle('active', i === bIdx)), Math.max(0, (nextNoteTime - audioCtx.currentTime) * 1000));
         nextNoteTime += 60.0 / (parseInt(document.getElementById('bpm').value) || 80);
         currentBeat = (currentBeat + 1) % 4;
     }
     timerId = requestAnimationFrame(scheduler);
 }
 
-function stopApp() {
-    isRunning = false;
-    cancelAnimationFrame(timerId);
-    const btn = document.getElementById('mainBtn');
-    btn.innerText = "START PRACTICE";
-    btn.className = "btn-start";
-    document.querySelectorAll('.beat').forEach(b => b.classList.remove('active'));
-    log("Stopped");
-}
+function stopApp() { isRunning = false; cancelAnimationFrame(timerId); document.getElementById('mainBtn').innerText = "START PRACTICE"; document.getElementById('mainBtn').className = "btn-start"; document.querySelectorAll('.beat').forEach(b => b.classList.remove('active')); log("Stopped"); }
 
 document.getElementById('mainBtn').addEventListener('click', function() {
     if (!isRunning) {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        
-        nextNoteTime = audioCtx.currentTime + 0.05;
-        currentBeat = 0;
-        nextVoicing = null;
-        isRunning = true;
-        this.innerText = "STOP";
-        this.className = "btn-stop";
-        log("Running...");
-        scheduler();
-    } else {
-        stopApp();
-    }
+        audioCtx.resume().then(() => {
+            nextNoteTime = audioCtx.currentTime + 0.1; currentBeat = 0; nextVoicing = null; isRunning = true;
+            this.innerText = "STOP"; this.className = "btn-stop"; log("Running..."); scheduler();
+        });
+    } else stopApp();
 });
 </script>
 </body>
