@@ -6,37 +6,38 @@
     <title>Triad Flow: minimal movement</title>
     <link rel="icon" href="data:;base64,iVBORw0KGgo=">
     <style>
-        :root { --bg: #0d0d0d; --card: #1a1a1a; --accent: #00e676; --text: #f0f0f0; --blue: #2979ff; --fret-gold: #c2b280; }
+        :root { --bg: #0d0d0d; --card: #1a1a1a; --accent: #00e676; --text: #f0f0f0; --blue: #2979ff; --fret-wire: #c2b280; }
         body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
-        .container { max-width: 480px; width: 100%; background: var(--card); padding: 30px; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.8); border: 1px solid #222; margin-bottom: 20px; }
+        .container { max-width: 480px; width: 100%; background: var(--card); padding: 30px; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.8); border: 1px solid #222; }
         h1 { text-align: center; margin-top: 0; font-size: 1.5rem; letter-spacing: 3px; color: var(--accent); }
         .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; }
         label { font-size: 0.7rem; color: #777; text-transform: uppercase; margin-bottom: 5px; display: block; font-weight: bold; }
         select, input { width: 100%; background: #252525; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 8px; font-size: 1rem; outline: none; box-sizing: border-box; }
         .chord-display { background: #000; padding: 30px; border-radius: 15px; display: flex; margin-bottom: 20px; border-bottom: 5px solid var(--accent); }
         .chord-box { flex: 1; text-align: center; }
-        /* CHANGE: Increased opacity from 0.2 to 0.6 for better legibility */
-        .next-box { opacity: 0.6; border-left: 1px solid #222; }
+        /* FIX: High visibility for the next chord */
+        .next-box { opacity: 0.7; border-left: 1px solid #222; }
         .chord-name { font-size: 3.5rem; font-weight: 900; margin: 0; letter-spacing: -1px; }
         .fret-numbers { font-size: 1.6rem; color: var(--accent); letter-spacing: 8px; font-family: 'Courier New', monospace; font-weight: bold; margin-top: 10px; }
         .inv-text { font-size: 0.75rem; color: var(--blue); font-weight: 800; text-transform: uppercase; margin-bottom: 10px; display: block; }
         .metronome-dots { display: flex; justify-content: center; gap: 15px; margin-bottom: 25px; }
         .dot { width: 14px; height: 14px; border-radius: 50%; background: #222; transition: 0.15s; }
         .dot.active { background: var(--accent); transform: scale(1.4); box-shadow: 0 0 20px var(--accent); }
-        button { width: 100%; padding: 22px; font-size: 1.2rem; font-weight: 900; border: none; border-radius: 12px; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; transition: 0.3s; }
+        button { width: 100%; padding: 22px; font-size: 1.2rem; font-weight: 900; border: none; border-radius: 12px; cursor: pointer; text-transform: uppercase; transition: 0.3s; }
         .btn-start { background: var(--accent); color: #000; }
         .btn-stop { background: #ff5252; color: #fff; }
-        #status { font-size: 0.75rem; color: #555; text-align: center; margin-top: 20px; font-family: monospace; }
 
-        /* FRETBOARD STYLES */
-        .fretboard-container { width: 480px; background: #222; padding: 10px 0; border-radius: 10px; border: 4px solid #444; position: relative; margin-top: 10px; box-sizing: border-box; }
-        .neck { width: 100%; height: 150px; background: #3d1c02; /* Rosewood */ position: relative; display: flex; border-left: 10px solid #ddd; /* Nut */ box-sizing: border-box; }
-        .fret { flex: 1; height: 100%; border-right: 2px solid var(--fret-gold); /* Fret wires */ position: relative; }
-        .string-lane { width: 100%; height: 25px; /* (150px / 6 strings) */ position: absolute; left: 0; display: flex; align-items: center; pointer-events: none; }
-        /* string wire */
-        .string-lane::after { content: ''; width: 100%; height: 1px; background: #bbb; position: absolute; }
-        /* Finger dots */
-        .fret-dot { width: 18px; height: 18px; background: var(--accent); border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 10px rgba(0,0,0,0.8); display: none; /* Hide by default */ }
+        /* REBUILT FRETBOARD */
+        .fretboard-wrap { width: 100%; max-width: 500px; margin-top: 20px; background: #222; padding: 15px 10px; border-radius: 12px; border: 4px solid #333; box-sizing: border-box; }
+        .neck { position: relative; width: 100%; height: 160px; background: #3d1c02; display: flex; border-left: 8px solid #eee; /* The Nut */ }
+        .fret-column { flex: 1; border-right: 2px solid var(--fret-wire); height: 100%; position: relative; }
+        .string-wire { position: absolute; width: 100%; height: 1px; background: #999; left: 0; z-index: 1; pointer-events: none; }
+        
+        /* Finger Dots */
+        .finger { position: absolute; width: 18px; height: 18px; background: var(--accent); border-radius: 50%; border: 2px solid white; z-index: 2; transform: translate(-50%, -50%); display: none; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+        
+        /* Markers */
+        .marker { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; background: rgba(255,255,255,0.1); border-radius: 50%; }
     </style>
 </head>
 <body>
@@ -55,214 +56,154 @@
         <div class="chord-box next-box"><span class="inv-text" id="nxtInv">--</span><div class="chord-name" id="nxtName">--</div><div class="fret-numbers" id="nxtFrets">--</div></div>
     </div>
     <button id="actionBtn" class="btn-start">Start Practice</button>
-    <div id="status">Status: Ready</div>
 </div>
 
-<div class="fretboard-container">
-    <div class="neck" id="fretboard">
-        </div>
+<div class="fretboard-wrap">
+    <div class="neck" id="neck">
+        <div id="f-0" class="finger"></div>
+        <div id="f-1" class="finger"></div>
+        <div id="f-2" class="finger"></div>
+    </div>
 </div>
 
 <script>
 const NOTES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-// String tuning from highest pitch to lowest pitch
-const TUNINGS = {
-    "123": [64, 59, 55], // E, B, G
-    "234": [59, 55, 50], // B, G, D
-    "345": [55, 50, 45]  // G, D, A
-};
-// String mapping to fretboard rows (0 = E string, 5 = Low E)
-const STRING_ROWS = { "123": [0,1,2], "234": [1,2,3], "345": [2,3,4] };
+const TUNINGS = { "123": [64, 59, 55], "234": [59, 55, 50], "345": [55, 50, 45] };
+const STRING_ROWS = { "123": [0, 1, 2], "234": [1, 2, 3], "345": [2, 3, 4] };
 
-let ctx = null, isPlaying = false, nextTime = 0, beat = 0, timerId = null;
-let curV = null, nxtV = null;
+let ctx = null, isPlaying = false, nextTime = 0, beat = 0, timerId = null, curV = null, nxtV = null;
 
-function getScale(k, m) {
-    const root = NOTES.indexOf(k);
-    const intervals = m === 'major' ? [0,2,4,5,7,9,11] : [0,2,3,5,7,8,10];
-    return intervals.map((s, i) => {
-        const r = (root + s) % 12;
-        const t = (root + intervals[(i + 2) % 7]) % 12;
-        const f = (root + intervals[(i + 4) % 7]) % 12;
-        let name = NOTES[r];
-        if (((t - r + 12) % 12) === 3) name += "m";
-        if (((f - r + 12) % 12) === 6) name = NOTES[r] + "dim";
-        return { name, pitches: [r, t, f] }; // Root, 3rd, 5th
-    });
-}
-
-function findBestVoicing(chord, prevFrets, stringSet) {
-    const openStrings = TUNINGS[stringSet]; // e.g. [64, 59, 55]
-    const chordNotes = chord.pitches; // e.g. [0, 4, 7]
-    
-    // Close position triad mappings for 3 adjacent strings:
-    // Root Pos: 5th(S1), 3rd(S2), Root(S3)
-    // 1st Inv:  Root(S1), 5th(S2), 3rd(S3)
-    // 2nd Inv:  3rd(S1), Root(S2), 5th(S3)
-    const voicingMaps = [
-        { name: "Root", map: [2, 1, 0] }, // Index 2 (5th) on S1, 1 (3rd) on S2, 0 (Root) on S3
-        { name: "1st",  map: [0, 2, 1] },
-        { name: "2nd",  map: [1, 0, 2] }
-    ];
-
-    let candidates = [];
-
-    voicingMaps.forEach(v => {
-        // Search 3 octaves to find the most efficient position on the neck (frets 1-12)
-        for (let oct = -1; oct <= 1; oct++) {
-            let frets = v.map.map((noteIdx, stringIdx) => {
-                let note = chordNotes[noteIdx];
-                let openNote = openStrings[stringIdx] % 12;
-                let f = (note - openNote + 12) % 12;
-                return f + (oct * 12);
-            });
-
-            // Target search: only accept triads where the root is between fret 1 and 12
-            // Since triad shapes rarely exceed a 4-fret span, this keeps us on the neck
-            if (frets.every(f => f >= 0 && f <= 15)) {
-                let movement = prevFrets ? 
-                    frets.reduce((sum, f, i) => sum + Math.abs(f - prevFrets[i]), 0) : 
-                    Math.abs(frets[0] - 7); // Default start near fret 7
-                
-                candidates.push({ 
-                    name: chord.name, 
-                    frets, 
-                    inv: v.name, 
-                    movement 
-                });
-            }
-        }
-    });
-
-    return candidates.sort((a, b) => a.movement - b.movement)[0];
-}
-
-function play(t, freq, vol, len) {
-    const osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    osc.connect(g); g.connect(ctx.destination);
-    osc.start(t); osc.stop(t + len + 0.1);
-}
-
-// Draw fretboard wires and string lanes (called once)
-function initFretboard() {
-    const fretboard = document.getElementById('fretboard');
-    // Clear previous
-    fretboard.innerHTML = '';
-    
-    // Inject 12 frets
+function buildNeck() {
+    const neck = document.getElementById('neck');
+    // Draw 12 fret columns
     for (let i = 1; i <= 12; i++) {
-        const fretNode = document.createElement('div');
-        fretNode.className = 'fret';
-        fretNode.id = `f${i}`;
-        // Fret markers (3, 5, 7, 9, 12)
-        if ([3,5,7,9].includes(i)) fretNode.style.background = "radial-gradient(circle, #ddd 10%, rgba(0,0,0,0) 20%)";
-        if (i === 12) fretNode.style.background = "radial-gradient(circle, #ddd 10%, rgba(0,0,0,0) 20%), radial-gradient(circle, #ddd 10%, rgba(0,0,0,0) 20%)";
-        fretboard.appendChild(fretNode);
+        const col = document.createElement('div');
+        col.className = 'fret-column';
+        if ([3, 5, 7, 9].includes(i)) col.innerHTML = '<div class="marker"></div>';
+        neck.appendChild(col);
     }
-    
-    // Inject 6 strings
+    // Draw 6 string wires
     for (let i = 0; i < 6; i++) {
-        const stringNode = document.createElement('div');
-        stringNode.className = 'string-lane';
-        stringNode.style.top = `${i * 25}px`;
-        stringNode.innerHTML = '<div class="fret-dot" id="dot' + i + '"></div>';
-        fretboard.appendChild(stringNode);
+        const wire = document.createElement('div');
+        wire.className = 'string-wire';
+        wire.style.top = (10 + i * 28) + 'px';
+        neck.appendChild(wire);
     }
 }
 
-function drawDots() {
-    // 1. Hide all previous dots
-    document.querySelectorAll('.fret-dot').forEach(dot => dot.style.display = 'none');
-    
-    const fretboard = document.getElementById('fretboard');
-    const strings = document.getElementById('strings').value;
-    const currentFrets = curV.frets; // e.g. [3, 5, 5]
-    const stringRows = STRING_ROWS[strings]; // e.g. [0, 1, 2] for (E-B-G)
-
-    // 2. Loop through the three strings used
-    for (let i = 0; i < 3; i++) {
-        const fret = currentFrets[i];
-        const stringRowIdx = stringRows[i]; // E=0, Low E=5
-
-        // If fret is not 0 (open string), find the dot and move it
-        if (fret > 0 && fret <= 12) {
-            const dot = document.getElementById(`dot${stringRowIdx}`);
-            const fretFid = document.getElementById(`f${fret}`);
-            
-            // Calculate absolute left position for dot
-            const nutWidth = 10;
-            const absoluteLeft = fretFid.offsetLeft + fretFid.offsetWidth / 2 - 9; // center on fret
-
-            dot.style.left = `${absoluteLeft}px`;
-            dot.style.display = 'block'; // Show it
-        }
-    }
-}
-
-function render() {
+function updateVisuals() {
     document.getElementById('curName').innerText = curV.name;
     document.getElementById('curInv').innerText = curV.inv + " POS";
     document.getElementById('curFrets').innerText = curV.frets.join(' ');
     document.getElementById('nxtName').innerText = nxtV.name;
     document.getElementById('nxtInv').innerText = nxtV.inv + " POS";
     document.getElementById('nxtFrets').innerText = nxtV.frets.join(' ');
-    // NEW: Update visual dots
-    drawDots();
+
+    const strings = document.getElementById('strings').value;
+    const rows = STRING_ROWS[strings];
+    
+    // Position the 3 finger dots
+    for (let i = 0; i < 3; i++) {
+        const finger = document.getElementById(`f-${i}`);
+        const fret = curV.frets[i];
+        const rowIdx = rows[i];
+
+        if (fret >= 0 && fret <= 12) {
+            // Calculate Y based on string row
+            finger.style.top = (10 + rowIdx * 28) + 'px';
+            
+            // Calculate X based on fret
+            if (fret === 0) {
+                finger.style.left = '-15px'; // Place behind the nut
+            } else {
+                const fretWidth = document.querySelector('.fret-column').offsetWidth;
+                finger.style.left = ((fret * fretWidth) - (fretWidth / 2)) + 'px';
+            }
+            finger.style.display = 'block';
+        } else {
+            finger.style.display = 'none';
+        }
+    }
 }
 
-function updateChords() {
-    const k = document.getElementById('key').value, m = document.getElementById('mode').value, ss = document.getElementById('strings').value;
-    const scale = getScale(k, m);
-    curV = nxtV;
-    let nData;
-    do { nData = scale[Math.floor(Math.random() * scale.length)]; nxtV = findBestVoicing(nData, curV.frets, ss); } while (nxtV.name === curV.name);
-    render();
+function findBestVoicing(chord, prevFrets, stringSet) {
+    const openStrings = TUNINGS[stringSet];
+    const notes = chord.pitches;
+    const voicingMaps = [
+        { name: "Root", map: [2, 1, 0] },
+        { name: "1st",  map: [0, 2, 1] },
+        { name: "2nd",  map: [1, 0, 2] }
+    ];
+    let candidates = [];
+    voicingMaps.forEach(v => {
+        for (let oct = -1; oct <= 2; oct++) {
+            let frets = v.map.map((n, idx) => ((notes[n] - (openStrings[idx]%12) + 12)%12) + (oct*12));
+            if (frets.every(f => f >= 0 && f <= 15) && (Math.max(...frets)-Math.min(...frets)) <= 4) {
+                let move = prevFrets ? frets.reduce((s, f, i) => s + Math.abs(f - prevFrets[i]), 0) : Math.abs(frets[0] - 7);
+                candidates.push({ name: chord.name, frets, inv: v.name, move });
+            }
+        }
+    });
+    return candidates.sort((a,b) => a.move - b.move)[0];
+}
+
+function getScale(k, m) {
+    const root = NOTES.indexOf(k);
+    const intervals = m === 'major' ? [0,2,4,5,7,9,11] : [0,2,3,5,7,8,10];
+    return intervals.map((s, i) => {
+        const r = (root + s) % 12, t = (root + intervals[(i+2)%7]) % 12, f = (root + intervals[(i+4)%7]) % 12;
+        let name = NOTES[r];
+        if (((t - r + 12) % 12) === 3) name += "m";
+        if (((f - r + 12) % 12) === 6) name = NOTES[r] + "dim";
+        return { name, pitches: [r, t, f] };
+    });
+}
+
+function play(t, fr, vol, len) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(fr, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t); o.stop(t + len + 0.1);
 }
 
 function scheduler() {
     if(!isPlaying) return;
     while(nextTime < ctx.currentTime + 0.1) {
         if(beat === 0) {
-            updateChords();
-            const ss = document.getElementById('strings').value;
-            curV.frets.forEach((f, i) => {
-                const midi = TUNINGS[ss][i] + f;
-                play(nextTime, 440 * Math.pow(2, (midi - 69) / 12), 0.05, 1.2);
-            });
+            const k = document.getElementById('key').value, m = document.getElementById('mode').value, ss = document.getElementById('strings').value;
+            const scale = getScale(k, m);
+            curV = nxtV;
+            let nD; do { nD = scale[Math.floor(Math.random()*scale.length)]; nxtV = findBestVoicing(nD, curV.frets, ss); } while(nxtV.name === curV.name);
+            updateVisuals();
+            curV.frets.forEach((f, i) => play(nextTime, 440 * Math.pow(2, (TUNINGS[ss][i] + f - 69)/12), 0.05, 1.2));
         }
         play(nextTime, beat === 0 ? 800 : 400, 0.1, 0.05);
         const bIdx = beat;
-        setTimeout(() => document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === bIdx)), Math.max(0, (nextTime - ctx.currentTime) * 1000));
+        setTimeout(() => document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === bIdx)), Math.max(0, (nextTime - ctx.currentTime)*1000));
         nextTime += 60 / (parseInt(document.getElementById('bpm').value) || 80);
         beat = (beat + 1) % 4;
     }
     timerId = requestAnimationFrame(scheduler);
 }
 
-// Initial build
-initFretboard();
+buildNeck();
 
 document.getElementById('actionBtn').onclick = async function() {
     if(!isPlaying) {
-        if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if(!ctx) ctx = new AudioContext();
         await ctx.resume();
-        const scale = getScale(document.getElementById('key').value, document.getElementById('mode').value);
         const ss = document.getElementById('strings').value;
-        const first = scale[Math.floor(Math.random() * scale.length)];
-        curV = findBestVoicing(first, null, ss);
-        let sec; do { sec = scale[Math.floor(Math.random() * scale.length)]; nxtV = findBestVoicing(sec, curV.frets, ss); } while (nxtV.name === curV.name);
-        render(); isPlaying = true; this.innerText = "Stop"; this.className = "btn-stop";
+        const scale = getScale(document.getElementById('key').value, document.getElementById('mode').value);
+        curV = findBestVoicing(scale[0], null, ss);
+        let nD; do { nD = scale[Math.floor(Math.random()*scale.length)]; nxtV = findBestVoicing(nD, curV.frets, ss); } while(nxtV.name === curV.name);
+        updateVisuals();
+        isPlaying = true; this.innerText = "Stop"; this.className = "btn-stop";
         nextTime = ctx.currentTime + 0.1; beat = 0;
-        document.getElementById('status').innerText = "Status: Running";
         scheduler();
     } else {
         isPlaying = false; cancelAnimationFrame(timerId);
         this.innerText = "Start Practice"; this.className = "btn-start";
-        document.getElementById('status').innerText = "Status: Stopped";
     }
 };
 </script>
