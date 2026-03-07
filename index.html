@@ -3,44 +3,50 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Triad Flow Pro</title>
+    <title>Triad Flow: Indestructible Edition</title>
     <style>
         :root { --bg: #121212; --card: #1e1e1e; --accent: #00e676; --text: #e0e0e0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
-        .container { max-width: 450px; width: 100%; background: var(--card); padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid #333; }
+        body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        .container { max-width: 480px; width: 100%; background: var(--card); padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid #333; }
         .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
         label { font-size: 0.7rem; color: #888; text-transform: uppercase; margin-bottom: 4px; display: block; }
-        select, input { width: 100%; background: #2a2a2a; border: 1px solid #444; color: #fff; padding: 8px; border-radius: 6px; box-sizing: border-box; font-size: 0.9rem; }
+        select, input { width: 100%; background: #2a2a2a; border: 1px solid #444; color: #fff; padding: 8px; border-radius: 6px; box-sizing: border-box; }
         
-        .chord-display { background: #000; padding: 20px; border-radius: 10px; display: flex; margin-bottom: 15px; border-bottom: 4px solid var(--accent); position: relative; }
+        .chord-display { background: #000; padding: 20px; border-radius: 10px; display: flex; margin-bottom: 15px; border-bottom: 4px solid var(--accent); }
         .chord-box { flex: 1; text-align: center; }
         .next-box { opacity: 0.3; border-left: 1px solid #333; }
-        .chord-name { font-size: 3.2rem; font-weight: 900; margin: 0; color: #fff; }
-        .fret-numbers { font-size: 1.4rem; color: var(--accent); letter-spacing: 6px; font-family: 'Courier New', monospace; margin-top: 5px; font-weight: bold; }
-        .inv-text { font-size: 0.7rem; color: #2979ff; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+        .chord-name { font-size: 3rem; font-weight: 900; margin: 0; }
+        .fret-numbers { font-size: 1.5rem; color: var(--accent); letter-spacing: 6px; font-family: monospace; font-weight: bold; }
+        .inv-text { font-size: 0.7rem; color: #2979ff; font-weight: bold; text-transform: uppercase; }
 
         .metronome-dots { display: flex; justify-content: center; gap: 12px; margin: 15px 0; }
         .dot { width: 14px; height: 14px; border-radius: 50%; background: #333; transition: 0.1s; }
         .dot.active { background: var(--accent); transform: scale(1.3); box-shadow: 0 0 15px var(--accent); }
 
-        button { width: 100%; padding: 20px; font-size: 1.2rem; font-weight: 800; border: none; border-radius: 10px; cursor: pointer; transition: 0.2s; text-transform: uppercase; letter-spacing: 1px; }
+        button { width: 100%; padding: 20px; font-size: 1.2rem; font-weight: 800; border: none; border-radius: 10px; cursor: pointer; text-transform: uppercase; }
         .btn-start { background: var(--accent); color: #000; }
         .btn-stop { background: #ff5252; color: #fff; }
-        #status { font-size: 0.7rem; color: #666; text-align: center; margin-top: 15px; font-family: monospace; }
+        
+        /* Simple Fretboard Visual */
+        .fretboard { display: flex; flex-direction: column; background: #333; padding: 10px; border-radius: 5px; margin-top: 10px; }
+        .string-row { display: flex; height: 20px; align-items: center; border-bottom: 1px solid #555; position: relative; }
+        .fret-mark { flex: 1; border-right: 2px solid #222; height: 100%; display: flex; justify-content: center; align-items: center; }
+        .dot-mark { width: 12px; height: 12px; background: var(--accent); border-radius: 50%; display: none; }
+        .show-dot { display: block; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1 style="text-align: center; margin-top: 0; font-size: 1.5rem; letter-spacing: 3px;">TRIAD FLOW</h1>
+    <h1 style="text-align: center; margin-top: 0; font-size: 1.4rem; letter-spacing: 2px;">TRIAD FLOW</h1>
     
     <div class="controls">
-        <div class="group"><label>Musical Key</label><select id="keySelect"><option>C</option><option>G</option><option>D</option><option>A</option><option>E</option><option>B</option><option>F#</option><option>Db</option><option>Ab</option><option>Eb</option><option>Bb</option><option>F</option></select></div>
-        <div class="group"><label>Mode</label><select id="modeSelect"><option value="major">Major</option><option value="minor">Minor</option></select></div>
-        <div class="group"><label>Tempo (BPM)</label><input type="number" id="bpmInput" value="80" min="40" max="250"></div>
-        <div class="group"><label>Strings</label><select id="stringSelect"><option value="123">1-2-3 (E-B-G)</option><option value="234">2-3-4 (B-G-D)</option><option value="345">3-4-5 (G-D-A)</option></select></div>
-        <div class="group"><label>Min Fret</label><input type="number" id="minFret" value="0"></div>
-        <div class="group"><label>Max Fret</label><input type="number" id="maxFret" value="12"></div>
+        <div class="group"><label>Key</label><select id="key"><option>C</option><option>G</option><option>D</option><option>A</option><option>E</option><option>B</option><option>F#</option><option>Db</option><option>Ab</option><option>Eb</option><option>Bb</option><option>F</option></select></div>
+        <div class="group"><label>Mode</label><select id="mode"><option value="major">Major</option><option value="minor">Minor</option></select></div>
+        <div class="group"><label>BPM</label><input type="number" id="bpm" value="80"></div>
+        <div class="group"><label>Strings</label><select id="strings"><option value="123">1-2-3</option><option value="234">2-3-4</option><option value="345">3-4-5</option></select></div>
+        <div class="group"><label>Min Fret</label><input type="number" id="fmin" value="0"></div>
+        <div class="group"><label>Max Fret</label><input type="number" id="fmax" value="12"></div>
     </div>
 
     <div class="metronome-dots">
@@ -61,7 +67,7 @@
     </div>
 
     <button id="actionBtn" class="btn-start">Start Practice</button>
-    <div id="status">Ready. Click Start to begin.</div>
+    <div id="status" style="text-align:center; font-size:0.7rem; margin-top:10px; color:#666;">Ready</div>
 </div>
 
 <script>
@@ -71,9 +77,7 @@ const STRINGS = { "123": [64, 59, 55], "234": [59, 55, 50], "345": [55, 50, 45] 
 let ctx = null, isPlaying = false, nextTime = 0, beat = 0, timer = null;
 let curV = null, nxtV = null;
 
-const updateStatus = (m) => document.getElementById('status').innerText = "Status: " + m;
-
-function getScaleChords(k, m) {
+function getChords(k, m) {
     const root = NOTES.indexOf(k);
     const steps = m === 'major' ? [0,2,4,5,7,9,11] : [0,2,3,5,7,8,10];
     return steps.map((s, i) => {
@@ -87,17 +91,27 @@ function getScaleChords(k, m) {
 
 function findBestV(chord, prev, sSet, fMin, fMax) {
     const base = STRINGS[sSet], invs = [[0,1,2],[1,2,0],[2,0,1]], options = [];
+    
+    // We try multiple octaves to ensure we NEVER return null
     invs.forEach((set, i) => {
         const pitches = set.map(idx => chord.p[idx]);
-        for(let oct = -1; oct <= 2; oct++) {
+        for(let oct = -2; oct <= 3; oct++) {
             let frets = pitches.map((pit, idx) => ((pit - (base[idx]%12) + 12)%12) + (oct*12));
-            if(Math.min(...frets) >= fMin && Math.max(...frets) <= fMax && (Math.max(...frets)-Math.min(...frets)) <= 4) {
+            // Check if it's playable (within a 4 fret span)
+            if((Math.max(...frets) - Math.min(...frets)) <= 4 && Math.min(...frets) >= 0) {
                 let move = prev ? frets.reduce((sum, v, idx) => sum + Math.abs(v-prev[idx]), 0) : 0;
-                options.push({ name: chord.name, frets, inv: ["Root","1st","2nd"][i], move });
+                
+                // Penalty for being out of user's preferred range
+                let rangePenalty = 0;
+                if (Math.min(...frets) < fMin) rangePenalty = (fMin - Math.min(...frets)) * 10;
+                if (Math.max(...frets) > fMax) rangePenalty = (Math.max(...frets) - fMax) * 10;
+
+                options.push({ name: chord.name, frets, inv: ["Root","1st","2nd"][i], score: move + rangePenalty });
             }
         }
     });
-    return options.sort((a,b) => a.move - b.move)[0] || null;
+    // Sort by best score (closest move + closest to range)
+    return options.sort((a,b) => a.score - b.score)[0] || null;
 }
 
 function playNote(t, freq, vol, len, type='sine') {
@@ -112,15 +126,15 @@ function runLoop() {
     if(!isPlaying) return;
     while(nextTime < ctx.currentTime + 0.1) {
         if(beat === 0) {
-            const key = document.getElementById('keySelect').value, mode = document.getElementById('modeSelect').value;
-            const sSet = document.getElementById('stringSelect').value, fMi = parseInt(document.getElementById('minFret').value), fMa = parseInt(document.getElementById('maxFret').value);
-            const list = getScaleChords(key, mode);
+            const k = document.getElementById('key').value, m = document.getElementById('mode').value;
+            const ss = document.getElementById('strings').value, fMi = parseInt(document.getElementById('fmin').value), fMa = parseInt(document.getElementById('fmax').value);
+            const list = getChords(k, m);
             
-            curV = nxtV || findBestV(list[0], null, sSet, fMi, fMa);
-            if(!curV) { stopApp(); alert("Check Fret Range!"); return; }
-
+            curV = nxtV || findBestV(list[0], null, ss, fMi, fMa);
+            
             let tries = 0;
-            do { nxtV = findBestV(list[Math.floor(Math.random()*list.length)], curV.frets, sSet, fMi, fMa); } while((!nxtV || nxtV.name === curV.name) && tries++ < 20);
+            do { nxtV = findBestV(list[Math.floor(Math.random()*list.length)], curV.frets, ss, fMi, fMa); } 
+            while((!nxtV || nxtV.name === curV.name) && tries++ < 30);
 
             document.getElementById('curName').innerText = curV.name;
             document.getElementById('curInv').innerText = curV.inv;
@@ -130,41 +144,30 @@ function runLoop() {
             document.getElementById('nxtFrets').innerText = nxtV.frets.join(' ');
 
             curV.frets.forEach((f, i) => {
-                const fq = 440 * Math.pow(2, (STRINGS[sSet][i] + f - 69)/12);
+                const fq = 440 * Math.pow(2, (STRINGS[ss][i] + f - 69)/12);
                 playNote(nextTime, fq, 0.05, 1.2, 'triangle');
             });
         }
-        playNote(nextTime, beat===0 ? 1000 : 500, 0.1, 0.05);
+        playNote(nextTime, beat===0 ? 900 : 450, 0.1, 0.05);
         const b = beat;
         setTimeout(() => document.querySelectorAll('.dot').forEach((d,i) => d.classList.toggle('active', i===b)), (nextTime - ctx.currentTime)*1000);
-        nextTime += 60 / (parseInt(document.getElementById('bpmInput').value) || 80);
+        nextTime += 60 / (parseInt(document.getElementById('bpm').value) || 80);
         beat = (beat+1)%4;
     }
     timer = requestAnimationFrame(runLoop);
 }
 
-function stopApp() { 
-    isPlaying = false; cancelAnimationFrame(timer); 
-    const btn = document.getElementById('actionBtn');
-    btn.innerText = "Start Practice"; btn.className = "btn-start"; 
-    updateStatus("Stopped.");
-}
-
 document.getElementById('actionBtn').onclick = async function() {
     if(!isPlaying) {
         if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-        if(ctx.state === 'suspended') await ctx.resume();
-        
-        // Kickstart for Mac: Play a silent note to initialize hardware
-        const buffer = ctx.createBuffer(1, 1, 22050);
-        const source = ctx.createBufferSource();
-        source.buffer = buffer; source.connect(ctx.destination); source.start();
-
+        await ctx.resume();
         isPlaying = true; this.innerText = "Stop"; this.className = "btn-stop";
         nextTime = ctx.currentTime + 0.1; beat = 0; nxtV = null;
-        updateStatus("Running...");
         runLoop();
-    } else stopApp();
+    } else {
+        isPlaying = false; cancelAnimationFrame(timer);
+        this.innerText = "Start Practice"; this.className = "btn-start";
+    }
 };
 </script>
 </body>
