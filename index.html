@@ -15,8 +15,8 @@
         select, input { width: 100%; background: #252525; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 8px; font-size: 1rem; outline: none; box-sizing: border-box; }
         .chord-display { background: #000; padding: 30px; border-radius: 15px; display: flex; margin-bottom: 20px; border-bottom: 5px solid var(--accent); }
         .chord-box { flex: 1; text-align: center; }
-        /* FIX: High visibility for the next chord */
-        .next-box { opacity: 0.7; border-left: 1px solid #222; }
+        /* High visibility for the next chord as requested */
+        .next-box { opacity: 0.8; border-left: 1px solid #222; }
         .chord-name { font-size: 3.5rem; font-weight: 900; margin: 0; letter-spacing: -1px; }
         .fret-numbers { font-size: 1.6rem; color: var(--accent); letter-spacing: 8px; font-family: 'Courier New', monospace; font-weight: bold; margin-top: 10px; }
         .inv-text { font-size: 0.75rem; color: var(--blue); font-weight: 800; text-transform: uppercase; margin-bottom: 10px; display: block; }
@@ -27,16 +27,16 @@
         .btn-start { background: var(--accent); color: #000; }
         .btn-stop { background: #ff5252; color: #fff; }
 
-        /* REBUILT FRETBOARD */
+        /* Popular Modes Reminder Section */
+        .reminder-box { margin-top: 25px; padding: 15px; background: #222; border-radius: 10px; border: 1px dashed #444; text-align: center; }
+        .reminder-list { font-size: 0.9rem; color: var(--accent); display: flex; justify-content: space-around; margin-top: 8px; font-weight: bold; }
+
+        /* Grid-based Fretboard */
         .fretboard-wrap { width: 100%; max-width: 500px; margin-top: 20px; background: #222; padding: 15px 10px; border-radius: 12px; border: 4px solid #333; box-sizing: border-box; }
-        .neck { position: relative; width: 100%; height: 160px; background: #3d1c02; display: flex; border-left: 8px solid #eee; /* The Nut */ }
+        .neck { position: relative; width: 100%; height: 160px; background: #3d1c02; display: flex; border-left: 8px solid #eee; /* Nut */ }
         .fret-column { flex: 1; border-right: 2px solid var(--fret-wire); height: 100%; position: relative; }
         .string-wire { position: absolute; width: 100%; height: 1px; background: #999; left: 0; z-index: 1; pointer-events: none; }
-        
-        /* Finger Dots */
         .finger { position: absolute; width: 18px; height: 18px; background: var(--accent); border-radius: 50%; border: 2px solid white; z-index: 2; transform: translate(-50%, -50%); display: none; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
-        
-        /* Markers */
         .marker { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; background: rgba(255,255,255,0.1); border-radius: 50%; }
     </style>
 </head>
@@ -56,6 +56,16 @@
         <div class="chord-box next-box"><span class="inv-text" id="nxtInv">--</span><div class="chord-name" id="nxtName">--</div><div class="fret-numbers" id="nxtFrets">--</div></div>
     </div>
     <button id="actionBtn" class="btn-start">Start Practice</button>
+
+    <div class="reminder-box">
+        <label>Most Popular Practice Modes</label>
+        <div class="reminder-list">
+            <span>C Major</span>
+            <span>G Major</span>
+            <span>D Major</span>
+            <span>D Minor</span>
+        </div>
+    </div>
 </div>
 
 <div class="fretboard-wrap">
@@ -75,14 +85,12 @@ let ctx = null, isPlaying = false, nextTime = 0, beat = 0, timerId = null, curV 
 
 function buildNeck() {
     const neck = document.getElementById('neck');
-    // Draw 12 fret columns
     for (let i = 1; i <= 12; i++) {
         const col = document.createElement('div');
         col.className = 'fret-column';
         if ([3, 5, 7, 9].includes(i)) col.innerHTML = '<div class="marker"></div>';
         neck.appendChild(col);
     }
-    // Draw 6 string wires
     for (let i = 0; i < 6; i++) {
         const wire = document.createElement('div');
         wire.className = 'string-wire';
@@ -102,21 +110,18 @@ function updateVisuals() {
     const strings = document.getElementById('strings').value;
     const rows = STRING_ROWS[strings];
     
-    // Position the 3 finger dots
     for (let i = 0; i < 3; i++) {
         const finger = document.getElementById(`f-${i}`);
         const fret = curV.frets[i];
         const rowIdx = rows[i];
 
         if (fret >= 0 && fret <= 12) {
-            // Calculate Y based on string row
             finger.style.top = (10 + rowIdx * 28) + 'px';
-            
-            // Calculate X based on fret
             if (fret === 0) {
-                finger.style.left = '-15px'; // Place behind the nut
+                finger.style.left = '-12px'; // At the nut
             } else {
-                const fretWidth = document.querySelector('.fret-column').offsetWidth;
+                const fretCol = document.querySelector('.fret-column');
+                const fretWidth = fretCol.getBoundingClientRect().width;
                 finger.style.left = ((fret * fretWidth) - (fretWidth / 2)) + 'px';
             }
             finger.style.display = 'block';
@@ -129,11 +134,7 @@ function updateVisuals() {
 function findBestVoicing(chord, prevFrets, stringSet) {
     const openStrings = TUNINGS[stringSet];
     const notes = chord.pitches;
-    const voicingMaps = [
-        { name: "Root", map: [2, 1, 0] },
-        { name: "1st",  map: [0, 2, 1] },
-        { name: "2nd",  map: [1, 0, 2] }
-    ];
+    const voicingMaps = [{ name: "Root", map: [2, 1, 0] },{ name: "1st",  map: [0, 2, 1] },{ name: "2nd",  map: [1, 0, 2] }];
     let candidates = [];
     voicingMaps.forEach(v => {
         for (let oct = -1; oct <= 2; oct++) {
