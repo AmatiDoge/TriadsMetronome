@@ -3,21 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Triad Flow: Minimal Movement</title>
+    <title>Triad Flow: Voice Leading Pro</title>
     <style>
-        :root { --bg: #0a0a0a; --card: #161616; --accent: #00e676; --text: #f0f0f0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
-        .container { max-width: 450px; width: 100%; background: var(--card); padding: 30px; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.7); border: 1px solid #222; }
+        :root { --bg: #0f0f0f; --card: #1a1a1a; --accent: #00e676; --text: #f0f0f0; --blue: #2979ff; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        .container { max-width: 480px; width: 100%; background: var(--card); padding: 30px; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.8); border: 1px solid #222; }
+        h1 { text-align: center; margin-top: 0; font-size: 1.5rem; letter-spacing: 3px; color: var(--accent); }
+        
         .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; }
         label { font-size: 0.7rem; color: #777; text-transform: uppercase; margin-bottom: 5px; display: block; font-weight: bold; }
-        select, input { width: 100%; background: #222; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 8px; font-size: 1rem; outline: none; }
+        select, input { width: 100%; background: #252525; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 8px; font-size: 1rem; outline: none; box-sizing: border-box; }
         
-        .chord-display { background: #000; padding: 30px; border-radius: 15px; display: flex; margin-bottom: 20px; border-bottom: 5px solid var(--accent); position: relative; }
+        .chord-display { background: #000; padding: 30px; border-radius: 15px; display: flex; margin-bottom: 20px; border-bottom: 5px solid var(--accent); }
         .chord-box { flex: 1; text-align: center; }
         .next-box { opacity: 0.25; border-left: 1px solid #222; }
-        .chord-name { font-size: 3.5rem; font-weight: 900; margin: 0; letter-spacing: -2px; }
+        .chord-name { font-size: 3.5rem; font-weight: 900; margin: 0; letter-spacing: -1px; }
         .fret-numbers { font-size: 1.6rem; color: var(--accent); letter-spacing: 8px; font-family: 'Courier New', monospace; font-weight: bold; margin-top: 10px; }
-        .inv-text { font-size: 0.75rem; color: #2979ff; font-weight: 800; text-transform: uppercase; margin-bottom: 10px; display: block; }
+        .inv-text { font-size: 0.75rem; color: var(--blue); font-weight: 800; text-transform: uppercase; margin-bottom: 10px; display: block; }
 
         .metronome-dots { display: flex; justify-content: center; gap: 15px; margin-bottom: 25px; }
         .dot { width: 14px; height: 14px; border-radius: 50%; background: #222; transition: 0.15s; }
@@ -32,11 +34,11 @@
 <body>
 
 <div class="container">
-    <h1 style="text-align: center; margin-top: 0; font-size: 1.6rem; letter-spacing: 3px; color: #fff;">TRIAD FLOW</h1>
+    <h1>TRIAD FLOW</h1>
     
     <div class="controls">
-        <div class="group"><label>Key</label><select id="key"><option>C</option><option>G</option><option>D</option><option>A</option><option>E</option><option>B</option><option>F#</option><option>Db</option><option>Ab</option><option>Eb</option><option>Bb</option><option>F</option></select></div>
-        <div class="group"><label>Mode</label><select id="mode"><option value="major">Major</option><option value="minor">Minor</option></select></div>
+        <div class="group"><label>Musical Key</label><select id="key"><option>C</option><option>G</option><option>D</option><option>A</option><option>E</option><option>B</option><option>F#</option><option>Db</option><option>Ab</option><option>Eb</option><option>Bb</option><option>F</option></select></div>
+        <div class="group"><label>Scale Mode</label><select id="mode"><option value="major">Major</option><option value="minor">Natural Minor</option></select></div>
         <div class="group"><label>BPM</label><input type="number" id="bpm" value="80"></div>
         <div class="group"><label>Strings</label><select id="strings"><option value="123">1-2-3 (E-B-G)</option><option value="234">2-3-4 (B-G-D)</option><option value="345">3-4-5 (G-D-A)</option></select></div>
     </div>
@@ -59,7 +61,7 @@
     </div>
 
     <button id="actionBtn" class="btn-start">Start Practice</button>
-    <div id="status">Status: System Ready</div>
+    <div id="status">Status: Ready</div>
 </div>
 
 <script>
@@ -90,11 +92,10 @@ function findVoicing(chord, prevFrets, stringSet) {
 
     inversions.forEach((set, invIdx) => {
         const triadPitches = set.map(idx => chord.pitches[idx]);
-        // Search wide octaves to ensure a result is ALWAYS found
         for(let oct = -1; oct <= 3; oct++) {
             let frets = triadPitches.map((p, i) => ((p - (basePitches[i] % 12) + 12) % 12) + (oct * 12));
             if(Math.min(...frets) >= 0 && (Math.max(...frets) - Math.min(...frets)) <= 4) {
-                // Scoring: if no prev chord, target middle neck (fret 7)
+                // If no prevFrets (start of app), target Fret 7 as home base
                 let move = prevFrets ? 
                     frets.reduce((sum, v, i) => sum + Math.abs(v - prevFrets[i]), 0) : 
                     Math.abs(frets[0] - 7);
@@ -113,25 +114,7 @@ function playAudio(t, freq, vol, len, type='triangle') {
     osc.start(t); osc.stop(t + len + 0.1);
 }
 
-function updateChords() {
-    const k = document.getElementById('key').value;
-    const m = document.getElementById('mode').value;
-    const ss = document.getElementById('strings').value;
-    const scale = getDiatonicScale(k, m);
-
-    // Shift next to current
-    curV = nxtV;
-
-    // Generate new next
-    let nextChordData;
-    let attempts = 0;
-    do {
-        nextChordData = scale[Math.floor(Math.random() * scale.length)];
-        nxtV = findVoicing(nextChordData, curV.frets, ss);
-        attempts++;
-    } while (nxtV.name === curV.name && attempts < 20);
-
-    // Update UI
+function renderUI() {
     document.getElementById('curName').innerText = curV.name;
     document.getElementById('curInv').innerText = curV.inv + " Inv";
     document.getElementById('curFrets').innerText = curV.frets.join(' ');
@@ -140,21 +123,38 @@ function updateChords() {
     document.getElementById('nxtFrets').innerText = nxtV.frets.join(' ');
 }
 
+function updateChords() {
+    const k = document.getElementById('key').value;
+    const m = document.getElementById('mode').value;
+    const ss = document.getElementById('strings').value;
+    const scale = getDiatonicScale(k, m);
+
+    // Promote NEXT to CURRENT
+    curV = nxtV;
+
+    // Calculate the NEW NEXT
+    let nextChordData;
+    let attempts = 0;
+    do {
+        nextChordData = scale[Math.floor(Math.random() * scale.length)];
+        nxtV = findVoicing(nextChordData, curV.frets, ss);
+        attempts++;
+    } while (nxtV.name === curV.name && attempts < 20);
+
+    renderUI();
+}
+
 function runScheduler() {
     if(!isPlaying) return;
     while(nextTime < ctx.currentTime + 0.1) {
         if(beat === 0) {
             updateChords();
-            // Play Chord
             curV.frets.forEach((f, i) => {
                 const midi = STRINGS_MAP[document.getElementById('strings').value][i] + f;
-                const freq = 440 * Math.pow(2, (midi - 69) / 12);
-                playAudio(nextTime, freq, 0.06, 1.2);
+                playAudio(nextTime, 440 * Math.pow(2, (midi - 69) / 12), 0.05, 1.2);
             });
         }
-        // Play Click
         playAudio(nextTime, beat === 0 ? 900 : 450, 0.1, 0.05, 'sine');
-        
         const currentBeatIdx = beat;
         setTimeout(() => {
             document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentBeatIdx));
@@ -171,16 +171,24 @@ document.getElementById('actionBtn').onclick = async function() {
         if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
         await ctx.resume();
 
-        // INITIALIZE CHORDS BEFORE STARTING LOOP
+        // 1. INITIALIZATION: Setup the data BEFORE the metronome loop starts
         const k = document.getElementById('key').value;
         const m = document.getElementById('mode').value;
         const ss = document.getElementById('strings').value;
         const scale = getDiatonicScale(k, m);
         
-        // Pick a random start
-        const startChord = scale[Math.floor(Math.random() * scale.length)];
-        nxtV = findVoicing(startChord, null, ss); // Set nxtV first so updateChords can promote it
+        // Pick initial Cur and Nxt to prevent 'undefined' errors
+        const cData = scale[Math.floor(Math.random() * scale.length)];
+        curV = findVoicing(cData, null, ss);
         
+        let nData;
+        do { nData = scale[Math.floor(Math.random() * scale.length)]; } while (nData.name === curV.name);
+        nxtV = findVoicing(nData, curV.frets, ss);
+
+        // Render them immediately so the user sees the first chord
+        renderUI();
+
+        // 2. START THE CLOCK
         isPlaying = true;
         this.innerText = "Stop";
         this.className = "btn-stop";
@@ -193,6 +201,7 @@ document.getElementById('actionBtn').onclick = async function() {
         cancelAnimationFrame(timer);
         this.innerText = "Start Practice";
         this.className = "btn-start";
+        document.querySelectorAll('.dot').forEach(d => d.classList.remove('active'));
         document.getElementById('status').innerText = "Status: Stopped";
     }
 };
