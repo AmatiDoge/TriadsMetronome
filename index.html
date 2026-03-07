@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Triad Flow: Voice Leading Pro</title>
+    <title>Triad Flow: Minimal Movement</title>
     <style>
-        :root { --bg: #0f0f0f; --card: #1a1a1a; --accent: #00e676; --text: #f0f0f0; --blue: #2979ff; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
-        .container { max-width: 480px; width: 100%; background: var(--card); padding: 30px; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.8); border: 1px solid #222; }
+        :root { --bg: #0d0d0d; --card: #1a1a1a; --accent: #00e676; --text: #f0f0f0; --blue: #2979ff; }
+        body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
+        .container { max-width: 480px; width: 100%; background: var(--card); padding: 30px; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.8); border: 1px solid #222; }
         h1 { text-align: center; margin-top: 0; font-size: 1.5rem; letter-spacing: 3px; color: var(--accent); }
         
         .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; }
@@ -16,7 +16,7 @@
         
         .chord-display { background: #000; padding: 30px; border-radius: 15px; display: flex; margin-bottom: 20px; border-bottom: 5px solid var(--accent); }
         .chord-box { flex: 1; text-align: center; }
-        .next-box { opacity: 0.25; border-left: 1px solid #222; }
+        .next-box { opacity: 0.2; border-left: 1px solid #222; transition: opacity 0.3s; }
         .chord-name { font-size: 3.5rem; font-weight: 900; margin: 0; letter-spacing: -1px; }
         .fret-numbers { font-size: 1.6rem; color: var(--accent); letter-spacing: 8px; font-family: 'Courier New', monospace; font-weight: bold; margin-top: 10px; }
         .inv-text { font-size: 0.75rem; color: var(--blue); font-weight: 800; text-transform: uppercase; margin-bottom: 10px; display: block; }
@@ -28,7 +28,7 @@
         button { width: 100%; padding: 22px; font-size: 1.2rem; font-weight: 900; border: none; border-radius: 12px; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; transition: 0.3s; }
         .btn-start { background: var(--accent); color: #000; }
         .btn-stop { background: #ff5252; color: #fff; }
-        #status { font-size: 0.75rem; color: #444; text-align: center; margin-top: 20px; font-family: monospace; }
+        #status { font-size: 0.75rem; color: #555; text-align: center; margin-top: 20px; font-family: monospace; }
     </style>
 </head>
 <body>
@@ -38,8 +38,8 @@
     
     <div class="controls">
         <div class="group"><label>Musical Key</label><select id="key"><option>C</option><option>G</option><option>D</option><option>A</option><option>E</option><option>B</option><option>F#</option><option>Db</option><option>Ab</option><option>Eb</option><option>Bb</option><option>F</option></select></div>
-        <div class="group"><label>Scale Mode</label><select id="mode"><option value="major">Major</option><option value="minor">Natural Minor</option></select></div>
-        <div class="group"><label>BPM</label><input type="number" id="bpm" value="80"></div>
+        <div class="group"><label>Mode</label><select id="mode"><option value="major">Major</option><option value="minor">Minor</option></select></div>
+        <div class="group"><label>BPM</label><input type="number" id="bpm" value="80" min="40" max="220"></div>
         <div class="group"><label>Strings</label><select id="strings"><option value="123">1-2-3 (E-B-G)</option><option value="234">2-3-4 (B-G-D)</option><option value="345">3-4-5 (G-D-A)</option></select></div>
     </div>
 
@@ -48,12 +48,12 @@
     </div>
 
     <div class="chord-display">
-        <div class="chord-box">
+        <div class="chord-box" id="curBox">
             <span class="inv-text" id="curInv">--</span>
             <div class="chord-name" id="curName">--</div>
             <div class="fret-numbers" id="curFrets">0 0 0</div>
         </div>
-        <div class="chord-box next-box">
+        <div class="chord-box next-box" id="nxtBox">
             <span class="inv-text" id="nxtInv">--</span>
             <div class="chord-name" id="nxtName">--</div>
             <div class="fret-numbers" id="nxtFrets">0 0 0</div>
@@ -61,7 +61,7 @@
     </div>
 
     <button id="actionBtn" class="btn-start">Start Practice</button>
-    <div id="status">Status: Ready</div>
+    <div id="status">Status: System Ready</div>
 </div>
 
 <script>
@@ -73,6 +73,7 @@ let curV = null, nxtV = null;
 
 function getDiatonicScale(k, m) {
     const rootIdx = NOTES.indexOf(k);
+    if (rootIdx === -1) return [];
     const intervals = m === 'major' ? [0,2,4,5,7,9,11] : [0,2,3,5,7,8,10];
     return intervals.map((step, i) => {
         const r = (rootIdx + step) % 12;
@@ -92,29 +93,31 @@ function findVoicing(chord, prevFrets, stringSet) {
 
     inversions.forEach((set, invIdx) => {
         const triadPitches = set.map(idx => chord.pitches[idx]);
-        for(let oct = -1; oct <= 3; oct++) {
+        // Search across 5 octaves to guarantee a result
+        for(let oct = -2; oct <= 2; oct++) {
             let frets = triadPitches.map((p, i) => ((p - (basePitches[i] % 12) + 12) % 12) + (oct * 12));
             if(Math.min(...frets) >= 0 && (Math.max(...frets) - Math.min(...frets)) <= 4) {
-                // If no prevFrets (start of app), target Fret 7 as home base
                 let move = prevFrets ? 
                     frets.reduce((sum, v, i) => sum + Math.abs(v - prevFrets[i]), 0) : 
-                    Math.abs(frets[0] - 7);
+                    Math.abs(frets[0] - 7); // Default to mid-neck
                 candidates.push({ name: chord.name, frets, inv: ["Root","1st","2nd"][invIdx], move });
             }
         }
     });
-    return candidates.sort((a,b) => a.move - b.move)[0];
+    // Fallback: If no candidate found, return a basic shape instead of null
+    return candidates.length > 0 ? candidates.sort((a,b) => a.move - b.move)[0] : { name: chord.name, frets: [0,0,0], inv: "Error", move: 0 };
 }
 
-function playAudio(t, freq, vol, len, type='triangle') {
+function playAudio(t, freq, vol, len) {
     const osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = type; osc.frequency.setValueAtTime(freq, t);
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, t);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
     osc.connect(g); g.connect(ctx.destination);
     osc.start(t); osc.stop(t + len + 0.1);
 }
 
 function renderUI() {
+    if (!curV || !nxtV) return;
     document.getElementById('curName').innerText = curV.name;
     document.getElementById('curInv').innerText = curV.inv + " Inv";
     document.getElementById('curFrets').innerText = curV.frets.join(' ');
@@ -128,11 +131,9 @@ function updateChords() {
     const m = document.getElementById('mode').value;
     const ss = document.getElementById('strings').value;
     const scale = getDiatonicScale(k, m);
+    if (scale.length === 0) return;
 
-    // Promote NEXT to CURRENT
     curV = nxtV;
-
-    // Calculate the NEW NEXT
     let nextChordData;
     let attempts = 0;
     do {
@@ -154,10 +155,10 @@ function runScheduler() {
                 playAudio(nextTime, 440 * Math.pow(2, (midi - 69) / 12), 0.05, 1.2);
             });
         }
-        playAudio(nextTime, beat === 0 ? 900 : 450, 0.1, 0.05, 'sine');
-        const currentBeatIdx = beat;
+        playAudio(nextTime, beat === 0 ? 900 : 450, 0.1, 0.05);
+        const bIdx = beat;
         setTimeout(() => {
-            document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentBeatIdx));
+            document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === bIdx));
         }, Math.max(0, (nextTime - ctx.currentTime) * 1000));
 
         nextTime += 60 / (parseInt(document.getElementById('bpm').value) || 80);
@@ -171,24 +172,27 @@ document.getElementById('actionBtn').onclick = async function() {
         if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
         await ctx.resume();
 
-        // 1. INITIALIZATION: Setup the data BEFORE the metronome loop starts
         const k = document.getElementById('key').value;
         const m = document.getElementById('mode').value;
         const ss = document.getElementById('strings').value;
         const scale = getDiatonicScale(k, m);
         
-        // Pick initial Cur and Nxt to prevent 'undefined' errors
-        const cData = scale[Math.floor(Math.random() * scale.length)];
-        curV = findVoicing(cData, null, ss);
-        
-        let nData;
-        do { nData = scale[Math.floor(Math.random() * scale.length)]; } while (nData.name === curV.name);
-        nxtV = findVoicing(nData, curV.frets, ss);
+        if (scale.length === 0) {
+            document.getElementById('status').innerText = "Error: Invalid Scale";
+            return;
+        }
 
-        // Render them immediately so the user sees the first chord
+        // Initialize Cur and Nxt safely
+        const startChord = scale[Math.floor(Math.random() * scale.length)];
+        curV = findVoicing(startChord, null, ss);
+
+        let secondChord;
+        do { 
+            secondChord = scale[Math.floor(Math.random() * scale.length)]; 
+        } while (secondChord.name === curV.name);
+        nxtV = findVoicing(secondChord, curV.frets, ss);
+
         renderUI();
-
-        // 2. START THE CLOCK
         isPlaying = true;
         this.innerText = "Stop";
         this.className = "btn-stop";
@@ -201,7 +205,6 @@ document.getElementById('actionBtn').onclick = async function() {
         cancelAnimationFrame(timer);
         this.innerText = "Start Practice";
         this.className = "btn-start";
-        document.querySelectorAll('.dot').forEach(d => d.classList.remove('active'));
         document.getElementById('status').innerText = "Status: Stopped";
     }
 };
