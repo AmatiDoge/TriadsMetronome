@@ -361,21 +361,37 @@ function updateVisuals(beat) {
     });
 }
 
-document.getElementById('start-btn').addEventListener('click', function() {
+document.getElementById('start-btn').addEventListener('click', async function() {
+    // 1. Initialize or Resume Audio Context (Required for modern browsers)
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    
+    // Ensure the audio context is active
+    if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+    }
+
     if (!isRunning) {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        // Reset state for a fresh start
         currentBeat = 0;
         nextNoteTime = audioCtx.currentTime;
         nextChord = null;
+        
         this.innerText = "STOP";
         this.className = "btn-stop";
         isRunning = true;
+        
+        // Start the loop
         scheduler();
     } else {
+        // Stop logic
         cancelAnimationFrame(timerId);
         this.innerText = "START PRACTICE";
         this.className = "btn-start";
         isRunning = false;
+        
+        // Clear visual metronome
         document.querySelectorAll('.beat').forEach(b => b.classList.remove('active'));
     }
 });
