@@ -72,64 +72,7 @@
     <div id="log">Status: Ready</div>
 </div>
 
-<script>
-const NOTES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-const STRING_BASES = { "123": [64, 59, 55], "234": [59, 55, 50], "345": [55, 50, 45] }; // MIDI pitches
-
-let audioCtx = null;
-let isRunning = false;
-let nextNoteTime = 0;
-let currentBeat = 0;
-let timerId = null;
-let currentVoicing = null;
-let nextVoicing = null;
-
-function log(msg) { document.getElementById('log').innerText = "Status: " + msg; }
-
-function getDiatonicChords(key, mode) {
-    const rootIdx = NOTES.indexOf(key);
-    const intervals = mode === 'major' ? [0,2,4,5,7,9,11] : [0,2,3,5,7,8,10];
-    return intervals.map((step, i) => {
-        const r = (rootIdx + step) % 12;
-        const t = (rootIdx + intervals[(i+2)%7]) % 12;
-        const f = (rootIdx + intervals[(i+4)%7]) % 12;
-        let name = NOTES[r];
-        const thirdInt = (t - r + 12) % 12;
-        const fifthInt = (f - r + 12) % 12;
-        if(thirdInt === 3) name += "m";
-        if(fifthInt === 6) name = NOTES[r] + "dim";
-        return { name, pitches: [r, t, f] };
-    });
-}
-
-function findBestVoicing(chord, prevFrets, stringSet, minF, maxF) {
-    const basePitches = STRING_BASES[stringSet];
-    const inversions = [[0,1,2],[1,2,0],[2,0,1]];
-    let best = null;
-    let minMove = Infinity;
-
-    inversions.forEach((indices, invIdx) => {
-        const triad = indices.map(i => chord.pitches[i]);
-        // Simple fret calculation: find the specific octave that fits the range
-        let frets = triad.map((p, i) => {
-            let f = (p - (basePitches[i] % 12) + 12) % 12;
-            if (f < minF) f += 12;
-            return f;
-        });
-
-        const span = Math.max(...frets) - Math.min(...frets);
-        const inRange = Math.max(...frets) <= maxF && Math.min(...frets) >= minF;
-
-        if (inRange && span <= 5) {
-            let move = prevFrets ? frets.reduce((s, f, i) => s + Math.abs(f - prevFrets[i]), 0) : 0;
-            if (move < minMove) {
-                minMove = move;
-                best = { name: chord.name, frets, inv: ["Root", "1st Inv", "2nd Inv"][invIdx], pitches: triad };
-            }
-        }
-    });
-    return best;
-}
+        
 
 function playClick(time, freq) {
     const osc = audioCtx.createOscillator();
