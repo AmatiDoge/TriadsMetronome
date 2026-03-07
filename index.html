@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Triad Flow: Final Logic Fix</title>
+    <title>Triad Flow: minimal movement</title>
     <link rel="icon" href="data:;base64,iVBORw0KGgo=">
     <style>
         :root { --bg: #0d0d0d; --card: #1a1a1a; --accent: #00e676; --text: #f0f0f0; --blue: #2979ff; }
@@ -33,10 +33,10 @@
 <div class="container">
     <h1>TRIAD FLOW</h1>
     <div class="controls">
-        <div class="group"><label>Musical Key</label><select id="key"><option>C</option><option>G</option><option>D</option><option>A</option><option>E</option><option>B</option><option>F#</option><option>Db</option><option>Ab</option><option>Eb</option><option>Bb</option><option>F</option></select></div>
+        <div class="group"><label>Key</label><select id="key"><option>C</option><option>G</option><option>D</option><option>A</option><option>E</option><option>B</option><option>F#</option><option>Db</option><option>Ab</option><option>Eb</option><option>Bb</option><option>F</option></select></div>
         <div class="group"><label>Mode</label><select id="mode"><option value="major">Major</option><option value="minor">Minor</option></select></div>
         <div class="group"><label>BPM</label><input type="number" id="bpm" value="80"></div>
-        <div class="group"><label>Strings</label><select id="strings"><option value="123">1-2-3</option><option value="234">2-3-4</option><option value="345">3-4-5</option></select></div>
+        <div class="group"><label>String Set</label><select id="strings"><option value="123">1-2-3 (E-B-G)</option><option value="234">2-3-4 (B-G-D)</option><option value="345">3-4-5 (G-D-A)</option></select></div>
     </div>
     <div class="metronome-dots"><div class="dot" id="d0"></div><div class="dot" id="d1"></div><div class="dot" id="d2"></div><div class="dot" id="d3"></div></div>
     <div class="chord-display">
@@ -44,75 +44,80 @@
         <div class="chord-box next-box"><span class="inv-text" id="nxtInv">--</span><div class="chord-name" id="nxtName">--</div><div class="fret-numbers" id="nxtFrets">--</div></div>
     </div>
     <button id="actionBtn" class="btn-start">Start Practice</button>
-    <div id="status">Status: System Ready</div>
+    <div id="status">Status: Ready</div>
 </div>
 
 <script>
 const NOTES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-// MIDI base notes for open strings (E4, B3, G3, D3, A2)
-const STRINGS_MAP = { "123": [64, 59, 55], "234": [59, 55, 50], "345": [55, 50, 45] };
+// String tuning from highest pitch to lowest pitch
+const TUNINGS = {
+    "123": [64, 59, 55], // E, B, G
+    "234": [59, 55, 50], // B, G, D
+    "345": [55, 50, 45]  // G, D, A
+};
 
-let ctx = null, isPlaying = false, nextTime = 0, beat = 0, timer = null;
+let ctx = null, isPlaying = false, nextTime = 0, beat = 0, timerId = null;
 let curV = null, nxtV = null;
 
-function getDiatonicScale(k, m) {
-    const rootIdx = NOTES.indexOf(k);
+function getScale(k, m) {
+    const root = NOTES.indexOf(k);
     const intervals = m === 'major' ? [0,2,4,5,7,9,11] : [0,2,3,5,7,8,10];
-    return intervals.map((step, i) => {
-        const r = (rootIdx + step) % 12;
-        const t = (rootIdx + intervals[(i + 2) % 7]) % 12;
-        const f = (rootIdx + intervals[(i + 4) % 7]) % 12;
+    return intervals.map((s, i) => {
+        const r = (root + s) % 12;
+        const t = (root + intervals[(i + 2) % 7]) % 12;
+        const f = (root + intervals[(i + 4) % 7]) % 12;
         let name = NOTES[r];
         if (((t - r + 12) % 12) === 3) name += "m";
         if (((f - r + 12) % 12) === 6) name = NOTES[r] + "dim";
-        return { name, pitches: [r, t, f] };
+        return { name, pitches: [r, t, f] }; // Root, 3rd, 5th
     });
 }
 
-function findVoicing(chord, prevFrets, stringSet) {
-    const openStringMidis = STRINGS_MAP[stringSet];
-    const inversions = [[0,1,2],[1,2,0],[2,0,1]];
-    let bestCandidates = [];
+function findBestVoicing(chord, prevFrets, stringSet) {
+    const openStrings = TUNINGS[stringSet]; // e.g. [64, 59, 55]
+    const chordNotes = chord.pitches; // e.g. [0, 4, 7]
+    
+    // Close position triad mappings for 3 adjacent strings:
+    // Root Pos: 5th(S1), 3rd(S2), Root(S3)
+    // 1st Inv:  Root(S1), 5th(S2), 3rd(S3)
+    // 2nd Inv:  3rd(S1), Root(S2), 5th(S3)
+    const voicingMaps = [
+        { name: "Root", map: [2, 1, 0] }, // Index 2 (5th) on S1, 1 (3rd) on S2, 0 (Root) on S3
+        { name: "1st",  map: [0, 2, 1] },
+        { name: "2nd",  map: [1, 0, 2] }
+    ];
 
-    inversions.forEach((set, invIdx) => {
-        const targetPitches = set.map(idx => chord.pitches[idx]);
-        
-        // Logic: Find the fret for each pitch on its respective string
-        // We check across 3 octaves for each inversion to find positions on the neck
+    let candidates = [];
+
+    voicingMaps.forEach(v => {
+        // Search 3 octaves to find the most efficient position
         for (let oct = -1; oct <= 2; oct++) {
-            let frets = targetPitches.map((pitch, stringIdx) => {
-                let openNote = openStringMidis[stringIdx] % 12;
-                let f = (pitch - openNote + 12) % 12;
+            let frets = v.map.map((noteIdx, stringIdx) => {
+                let note = chordNotes[noteIdx];
+                let openNote = openStrings[stringIdx] % 12;
+                let f = (note - openNote + 12) % 12;
                 return f + (oct * 12);
             });
 
-            const span = Math.max(...frets) - Math.min(...frets);
-            const allPositive = frets.every(f => f >= 0);
-
-            if (allPositive && span <= 5) {
+            if (frets.every(f => f >= 0 && f <= 20)) {
                 let movement = prevFrets ? 
                     frets.reduce((sum, f, i) => sum + Math.abs(f - prevFrets[i]), 0) : 
-                    Math.abs(frets[0] - 7); // Start near fret 7
+                    Math.abs(frets[0] - 7); // Default start near fret 7
                 
-                bestCandidates.push({ 
+                candidates.push({ 
                     name: chord.name, 
                     frets, 
-                    inv: ["Root", "1st", "2nd"][invIdx], 
+                    inv: v.name, 
                     movement 
                 });
             }
         }
     });
 
-    if (bestCandidates.length === 0) {
-        // Absolute fallback if search fails
-        return { name: chord.name, frets: [5,5,5], inv: "Pos", movement: 99 };
-    }
-
-    return bestCandidates.sort((a, b) => a.movement - b.movement)[0];
+    return candidates.sort((a, b) => a.movement - b.movement)[0];
 }
 
-function playAudio(t, freq, vol, len) {
+function play(t, freq, vol, len) {
     const osc = ctx.createOscillator(), g = ctx.createGain();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(freq, t);
@@ -122,89 +127,60 @@ function playAudio(t, freq, vol, len) {
     osc.start(t); osc.stop(t + len + 0.1);
 }
 
-function renderUI() {
+function render() {
     document.getElementById('curName').innerText = curV.name;
-    document.getElementById('curInv').innerText = curV.inv + " Inv";
+    document.getElementById('curInv').innerText = curV.inv + " POS";
     document.getElementById('curFrets').innerText = curV.frets.join(' ');
     document.getElementById('nxtName').innerText = nxtV.name;
-    document.getElementById('nxtInv').innerText = nxtV.inv + " Inv";
+    document.getElementById('nxtInv').innerText = nxtV.inv + " POS";
     document.getElementById('nxtFrets').innerText = nxtV.frets.join(' ');
 }
 
-function updateChords() {
-    const k = document.getElementById('key').value;
-    const m = document.getElementById('mode').value;
-    const ss = document.getElementById('strings').value;
-    const scale = getDiatonicScale(k, m);
-
+function update() {
+    const k = document.getElementById('key').value, m = document.getElementById('mode').value, ss = document.getElementById('strings').value;
+    const scale = getScale(k, m);
     curV = nxtV;
-    let nextChordData;
-    do {
-        nextChordData = scale[Math.floor(Math.random() * scale.length)];
-        nxtV = findVoicing(nextChordData, curV.frets, ss);
-    } while (nxtV.name === curV.name);
-
-    renderUI();
+    let nData;
+    do { nData = scale[Math.floor(Math.random() * scale.length)]; nxtV = findBestVoicing(nData, curV.frets, ss); } while (nxtV.name === curV.name);
+    render();
 }
 
-function runScheduler() {
+function scheduler() {
     if(!isPlaying) return;
     while(nextTime < ctx.currentTime + 0.1) {
         if(beat === 0) {
-            updateChords();
+            update();
             const ss = document.getElementById('strings').value;
             curV.frets.forEach((f, i) => {
-                const midi = STRINGS_MAP[ss][i] + f;
-                const freq = 440 * Math.pow(2, (midi - 69) / 12);
-                playAudio(nextTime, freq, 0.05, 1.2);
+                const midi = TUNINGS[ss][i] + f;
+                play(nextTime, 440 * Math.pow(2, (midi - 69) / 12), 0.06, 1.2);
             });
         }
-        playAudio(nextTime, beat === 0 ? 900 : 450, 0.1, 0.05);
+        play(nextTime, beat === 0 ? 800 : 400, 0.1, 0.05);
         const bIdx = beat;
-        setTimeout(() => {
-            document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === bIdx));
-        }, Math.max(0, (nextTime - ctx.currentTime) * 1000));
-
+        setTimeout(() => document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === bIdx)), Math.max(0, (nextTime - ctx.currentTime) * 1000));
         nextTime += 60 / (parseInt(document.getElementById('bpm').value) || 80);
         beat = (beat + 1) % 4;
     }
-    timer = requestAnimationFrame(runScheduler);
+    timerId = requestAnimationFrame(scheduler);
 }
 
 document.getElementById('actionBtn').onclick = async function() {
     if(!isPlaying) {
         if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
         await ctx.resume();
-
-        const k = document.getElementById('key').value;
-        const m = document.getElementById('mode').value;
+        const scale = getScale(document.getElementById('key').value, document.getElementById('mode').value);
         const ss = document.getElementById('strings').value;
-        const scale = getDiatonicScale(k, m);
-        
-        if (scale.length === 0) return;
-
-        // Initialize first chord near fret 7
-        const firstData = scale[Math.floor(Math.random() * scale.length)];
-        curV = findVoicing(firstData, null, ss);
-
-        // Initialize second chord relative to first
-        let secondData;
-        do { secondData = scale[Math.floor(Math.random() * scale.length)]; } while (secondData.name === curV.name);
-        nxtV = findVoicing(secondData, curV.frets, ss);
-
-        renderUI();
-        isPlaying = true;
-        this.innerText = "Stop";
-        this.className = "btn-stop";
-        nextTime = ctx.currentTime + 0.1;
-        beat = 0;
+        const first = scale[Math.floor(Math.random() * scale.length)];
+        curV = findBestVoicing(first, null, ss);
+        let sec; do { sec = scale[Math.floor(Math.random() * scale.length)]; nxtV = findBestVoicing(sec, curV.frets, ss); } while (nxtV.name === curV.name);
+        render(); isPlaying = true; this.innerText = "Stop"; this.className = "btn-stop";
+        nextTime = ctx.currentTime + 0.1; beat = 0;
         document.getElementById('status').innerText = "Status: Running";
-        runScheduler();
+        scheduler();
     } else {
-        isPlaying = false;
-        cancelAnimationFrame(timer);
-        this.innerText = "Start Practice";
-        this.className = "btn-start";
+        isPlaying = false; cancelAnimationFrame(timerId);
+        this.innerText = "Start Practice"; this.className = "btn-start";
         document.getElementById('status').innerText = "Status: Stopped";
     }
 };
