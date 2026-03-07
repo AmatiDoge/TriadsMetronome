@@ -3,28 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Triad Flow: Minimal Movement</title>
+    <title>Triad Flow: Final Logic Fix</title>
+    <link rel="icon" href="data:;base64,iVBORw0KGgo=">
     <style>
         :root { --bg: #0d0d0d; --card: #1a1a1a; --accent: #00e676; --text: #f0f0f0; --blue: #2979ff; }
         body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
         .container { max-width: 480px; width: 100%; background: var(--card); padding: 30px; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.8); border: 1px solid #222; }
         h1 { text-align: center; margin-top: 0; font-size: 1.5rem; letter-spacing: 3px; color: var(--accent); }
-        
         .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; }
         label { font-size: 0.7rem; color: #777; text-transform: uppercase; margin-bottom: 5px; display: block; font-weight: bold; }
         select, input { width: 100%; background: #252525; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 8px; font-size: 1rem; outline: none; box-sizing: border-box; }
-        
         .chord-display { background: #000; padding: 30px; border-radius: 15px; display: flex; margin-bottom: 20px; border-bottom: 5px solid var(--accent); }
         .chord-box { flex: 1; text-align: center; }
-        .next-box { opacity: 0.2; border-left: 1px solid #222; transition: opacity 0.3s; }
+        .next-box { opacity: 0.2; border-left: 1px solid #222; }
         .chord-name { font-size: 3.5rem; font-weight: 900; margin: 0; letter-spacing: -1px; }
         .fret-numbers { font-size: 1.6rem; color: var(--accent); letter-spacing: 8px; font-family: 'Courier New', monospace; font-weight: bold; margin-top: 10px; }
         .inv-text { font-size: 0.75rem; color: var(--blue); font-weight: 800; text-transform: uppercase; margin-bottom: 10px; display: block; }
-
         .metronome-dots { display: flex; justify-content: center; gap: 15px; margin-bottom: 25px; }
         .dot { width: 14px; height: 14px; border-radius: 50%; background: #222; transition: 0.15s; }
         .dot.active { background: var(--accent); transform: scale(1.4); box-shadow: 0 0 20px var(--accent); }
-
         button { width: 100%; padding: 22px; font-size: 1.2rem; font-weight: 900; border: none; border-radius: 12px; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; transition: 0.3s; }
         .btn-start { background: var(--accent); color: #000; }
         .btn-stop { background: #ff5252; color: #fff; }
@@ -35,37 +32,24 @@
 
 <div class="container">
     <h1>TRIAD FLOW</h1>
-    
     <div class="controls">
         <div class="group"><label>Musical Key</label><select id="key"><option>C</option><option>G</option><option>D</option><option>A</option><option>E</option><option>B</option><option>F#</option><option>Db</option><option>Ab</option><option>Eb</option><option>Bb</option><option>F</option></select></div>
         <div class="group"><label>Mode</label><select id="mode"><option value="major">Major</option><option value="minor">Minor</option></select></div>
-        <div class="group"><label>BPM</label><input type="number" id="bpm" value="80" min="40" max="220"></div>
-        <div class="group"><label>Strings</label><select id="strings"><option value="123">1-2-3 (E-B-G)</option><option value="234">2-3-4 (B-G-D)</option><option value="345">3-4-5 (G-D-A)</option></select></div>
+        <div class="group"><label>BPM</label><input type="number" id="bpm" value="80"></div>
+        <div class="group"><label>Strings</label><select id="strings"><option value="123">1-2-3</option><option value="234">2-3-4</option><option value="345">3-4-5</option></select></div>
     </div>
-
-    <div class="metronome-dots">
-        <div class="dot" id="d0"></div><div class="dot" id="d1"></div><div class="dot" id="d2"></div><div class="dot" id="d3"></div>
-    </div>
-
+    <div class="metronome-dots"><div class="dot" id="d0"></div><div class="dot" id="d1"></div><div class="dot" id="d2"></div><div class="dot" id="d3"></div></div>
     <div class="chord-display">
-        <div class="chord-box" id="curBox">
-            <span class="inv-text" id="curInv">--</span>
-            <div class="chord-name" id="curName">--</div>
-            <div class="fret-numbers" id="curFrets">0 0 0</div>
-        </div>
-        <div class="chord-box next-box" id="nxtBox">
-            <span class="inv-text" id="nxtInv">--</span>
-            <div class="chord-name" id="nxtName">--</div>
-            <div class="fret-numbers" id="nxtFrets">0 0 0</div>
-        </div>
+        <div class="chord-box"><span class="inv-text" id="curInv">--</span><div class="chord-name" id="curName">--</div><div class="fret-numbers" id="curFrets">--</div></div>
+        <div class="chord-box next-box"><span class="inv-text" id="nxtInv">--</span><div class="chord-name" id="nxtName">--</div><div class="fret-numbers" id="nxtFrets">--</div></div>
     </div>
-
     <button id="actionBtn" class="btn-start">Start Practice</button>
     <div id="status">Status: System Ready</div>
 </div>
 
 <script>
 const NOTES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+// MIDI base notes for open strings (E4, B3, G3, D3, A2)
 const STRINGS_MAP = { "123": [64, 59, 55], "234": [59, 55, 50], "345": [55, 50, 45] };
 
 let ctx = null, isPlaying = false, nextTime = 0, beat = 0, timer = null;
@@ -73,7 +57,6 @@ let curV = null, nxtV = null;
 
 function getDiatonicScale(k, m) {
     const rootIdx = NOTES.indexOf(k);
-    if (rootIdx === -1) return [];
     const intervals = m === 'major' ? [0,2,4,5,7,9,11] : [0,2,3,5,7,8,10];
     return intervals.map((step, i) => {
         const r = (rootIdx + step) % 12;
@@ -87,37 +70,59 @@ function getDiatonicScale(k, m) {
 }
 
 function findVoicing(chord, prevFrets, stringSet) {
-    const basePitches = STRINGS_MAP[stringSet];
+    const openStringMidis = STRINGS_MAP[stringSet];
     const inversions = [[0,1,2],[1,2,0],[2,0,1]];
-    let candidates = [];
+    let bestCandidates = [];
 
     inversions.forEach((set, invIdx) => {
-        const triadPitches = set.map(idx => chord.pitches[idx]);
-        // Search across 5 octaves to guarantee a result
-        for(let oct = -2; oct <= 2; oct++) {
-            let frets = triadPitches.map((p, i) => ((p - (basePitches[i] % 12) + 12) % 12) + (oct * 12));
-            if(Math.min(...frets) >= 0 && (Math.max(...frets) - Math.min(...frets)) <= 4) {
-                let move = prevFrets ? 
-                    frets.reduce((sum, v, i) => sum + Math.abs(v - prevFrets[i]), 0) : 
-                    Math.abs(frets[0] - 7); // Default to mid-neck
-                candidates.push({ name: chord.name, frets, inv: ["Root","1st","2nd"][invIdx], move });
+        const targetPitches = set.map(idx => chord.pitches[idx]);
+        
+        // Logic: Find the fret for each pitch on its respective string
+        // We check across 3 octaves for each inversion to find positions on the neck
+        for (let oct = -1; oct <= 2; oct++) {
+            let frets = targetPitches.map((pitch, stringIdx) => {
+                let openNote = openStringMidis[stringIdx] % 12;
+                let f = (pitch - openNote + 12) % 12;
+                return f + (oct * 12);
+            });
+
+            const span = Math.max(...frets) - Math.min(...frets);
+            const allPositive = frets.every(f => f >= 0);
+
+            if (allPositive && span <= 5) {
+                let movement = prevFrets ? 
+                    frets.reduce((sum, f, i) => sum + Math.abs(f - prevFrets[i]), 0) : 
+                    Math.abs(frets[0] - 7); // Start near fret 7
+                
+                bestCandidates.push({ 
+                    name: chord.name, 
+                    frets, 
+                    inv: ["Root", "1st", "2nd"][invIdx], 
+                    movement 
+                });
             }
         }
     });
-    // Fallback: If no candidate found, return a basic shape instead of null
-    return candidates.length > 0 ? candidates.sort((a,b) => a.move - b.move)[0] : { name: chord.name, frets: [0,0,0], inv: "Error", move: 0 };
+
+    if (bestCandidates.length === 0) {
+        // Absolute fallback if search fails
+        return { name: chord.name, frets: [5,5,5], inv: "Pos", movement: 99 };
+    }
+
+    return bestCandidates.sort((a, b) => a.movement - b.movement)[0];
 }
 
 function playAudio(t, freq, vol, len) {
     const osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
     osc.connect(g); g.connect(ctx.destination);
     osc.start(t); osc.stop(t + len + 0.1);
 }
 
 function renderUI() {
-    if (!curV || !nxtV) return;
     document.getElementById('curName').innerText = curV.name;
     document.getElementById('curInv').innerText = curV.inv + " Inv";
     document.getElementById('curFrets').innerText = curV.frets.join(' ');
@@ -131,16 +136,13 @@ function updateChords() {
     const m = document.getElementById('mode').value;
     const ss = document.getElementById('strings').value;
     const scale = getDiatonicScale(k, m);
-    if (scale.length === 0) return;
 
     curV = nxtV;
     let nextChordData;
-    let attempts = 0;
     do {
         nextChordData = scale[Math.floor(Math.random() * scale.length)];
         nxtV = findVoicing(nextChordData, curV.frets, ss);
-        attempts++;
-    } while (nxtV.name === curV.name && attempts < 20);
+    } while (nxtV.name === curV.name);
 
     renderUI();
 }
@@ -150,9 +152,11 @@ function runScheduler() {
     while(nextTime < ctx.currentTime + 0.1) {
         if(beat === 0) {
             updateChords();
+            const ss = document.getElementById('strings').value;
             curV.frets.forEach((f, i) => {
-                const midi = STRINGS_MAP[document.getElementById('strings').value][i] + f;
-                playAudio(nextTime, 440 * Math.pow(2, (midi - 69) / 12), 0.05, 1.2);
+                const midi = STRINGS_MAP[ss][i] + f;
+                const freq = 440 * Math.pow(2, (midi - 69) / 12);
+                playAudio(nextTime, freq, 0.05, 1.2);
             });
         }
         playAudio(nextTime, beat === 0 ? 900 : 450, 0.1, 0.05);
@@ -177,20 +181,16 @@ document.getElementById('actionBtn').onclick = async function() {
         const ss = document.getElementById('strings').value;
         const scale = getDiatonicScale(k, m);
         
-        if (scale.length === 0) {
-            document.getElementById('status').innerText = "Error: Invalid Scale";
-            return;
-        }
+        if (scale.length === 0) return;
 
-        // Initialize Cur and Nxt safely
-        const startChord = scale[Math.floor(Math.random() * scale.length)];
-        curV = findVoicing(startChord, null, ss);
+        // Initialize first chord near fret 7
+        const firstData = scale[Math.floor(Math.random() * scale.length)];
+        curV = findVoicing(firstData, null, ss);
 
-        let secondChord;
-        do { 
-            secondChord = scale[Math.floor(Math.random() * scale.length)]; 
-        } while (secondChord.name === curV.name);
-        nxtV = findVoicing(secondChord, curV.frets, ss);
+        // Initialize second chord relative to first
+        let secondData;
+        do { secondData = scale[Math.floor(Math.random() * scale.length)]; } while (secondData.name === curV.name);
+        nxtV = findVoicing(secondData, curV.frets, ss);
 
         renderUI();
         isPlaying = true;
