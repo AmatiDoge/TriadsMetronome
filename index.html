@@ -6,7 +6,7 @@
     <title>Triad Master: Study & Flow</title>
     <link rel="icon" href="data:;base64,iVBORw0KGgo=">
     <style>
-        :root { --bg: #0d0d0d; --card: #1a1a1a; --accent: #00e676; --text: #f0f0f0; --blue: #2979ff; --fret-wire: #c2b280; --ghost: rgba(0, 230, 118, 0.25); }
+        :root { --bg: #0d0d0d; --card: #161616; --accent: #00e676; --text: #f0f0f0; --blue: #2979ff; --fret-wire: #c2b280; --ghost: rgba(0, 230, 118, 0.2); }
         body { font-family: -apple-system, system-ui, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; padding: 20px; margin: 0; }
         
         .mode-toggle { display: flex; gap: 10px; margin-bottom: 20px; background: #222; padding: 5px; border-radius: 12px; }
@@ -18,37 +18,33 @@
         label { font-size: 0.7rem; color: #777; text-transform: uppercase; margin-bottom: 5px; display: block; font-weight: bold; }
         select, input { width: 100%; background: #252525; border: 1px solid #333; color: #fff; padding: 12px; border-radius: 8px; font-size: 1rem; outline: none; box-sizing: border-box; }
         
-        .main-display { display: flex; flex-direction: column; gap: 20px; }
-        .chord-info-row { display: flex; justify-content: space-around; background: #000; padding: 20px; border-radius: 15px; border-bottom: 4px solid var(--accent); }
+        .chord-info-row { display: flex; justify-content: space-around; background: #000; padding: 20px; border-radius: 15px; border-bottom: 4px solid var(--accent); margin-bottom: 20px; }
         .chord-box { text-align: center; flex: 1; }
         .next-box { opacity: 0.8; border-left: 1px solid #222; }
         .chord-name { font-size: 3rem; font-weight: 900; margin: 0; }
-        .fret-numbers { font-size: 1.4rem; color: var(--accent); letter-spacing: 5px; font-family: monospace; margin-top: 5px; }
-        .inv-text { font-size: 0.7rem; color: var(--blue); font-weight: 800; text-transform: uppercase; }
+        .fret-numbers { font-size: 1.4rem; color: var(--accent); letter-spacing: 5px; font-family: monospace; margin-top: 5px; font-weight: bold; }
+        .inv-text { font-size: 0.7rem; color: var(--blue); font-weight: 800; text-transform: uppercase; margin-bottom: 5px; display: block; }
 
-        .metronome-ui { display: none; text-align: center; margin: 15px 0; }
-        .dots { display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; }
+        .metronome-ui { display: none; text-align: center; margin-bottom: 20px; }
+        .dots { display: flex; justify-content: center; gap: 15px; }
         .dot { width: 14px; height: 14px; border-radius: 50%; background: #222; }
         .dot.active { background: var(--accent); transform: scale(1.4); box-shadow: 0 0 20px var(--accent); }
 
-        /* FRETBOARDS SIDE BY SIDE */
-        .fretboards-row { display: flex; gap: 20px; overflow-x: auto; padding-bottom: 10px; }
-        .fretboard-wrap { flex: 1; min-width: 400px; background: #222; padding: 15px 10px; border-radius: 12px; border: 4px solid #333; }
+        .fretboards-row { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+        .fretboard-wrap { flex: 1; min-width: 400px; background: #222; padding: 15px 10px; border-radius: 12px; border: 4px solid #333; box-sizing: border-box; }
         .neck { position: relative; width: 100%; height: 150px; background: #3d1c02; display: flex; border-left: 8px solid #eee; }
         .fret-column { flex: 1; border-right: 2px solid var(--fret-wire); height: 100%; position: relative; }
-        .string-wire { position: absolute; width: 100%; height: 1px; background: #999; left: 0; z-index: 1; }
-        .finger { position: absolute; width: 18px; height: 18px; background: var(--accent); border-radius: 50%; border: 2px solid white; z-index: 3; transform: translate(-50%, -50%); display: none; }
-        .ghost { background: var(--ghost); border: 1px dashed var(--accent); z-index: 2; }
+        .string-wire { position: absolute; width: 100%; height: 1px; background: #999; left: 0; z-index: 1; pointer-events: none; }
+        .finger { position: absolute; width: 18px; height: 18px; background: var(--accent); border-radius: 50%; border: 2px solid white; z-index: 3; transform: translate(-50%, -50%); display: none; box-shadow: 0 2px 5px rgba(0,0,0,0.5); }
+        .ghost { background: var(--ghost); border: 2px solid var(--accent); z-index: 2; opacity: 0.6; }
         .marker { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 10px; height: 10px; background: rgba(255,255,255,0.05); border-radius: 50%; }
 
         .action-area { margin-top: 25px; display: flex; gap: 10px; }
-        button { flex: 1; padding: 20px; font-size: 1rem; font-weight: 900; border: none; border-radius: 12px; cursor: pointer; text-transform: uppercase; transition: 0.2s; }
+        button { flex: 1; padding: 22px; font-size: 1.1rem; font-weight: 900; border: none; border-radius: 12px; cursor: pointer; text-transform: uppercase; transition: 0.2s; }
         .btn-primary { background: var(--accent); color: #000; }
-        .btn-audio { background: #333; color: #fff; font-size: 0.8rem; }
+        .btn-audio { background: #333; color: #fff; }
         .btn-stop { background: #ff5252; color: #fff; }
-
-        .reminder-box { margin-top: 25px; padding: 15px; background: #151515; border-radius: 10px; border: 1px solid #333; text-align: center; }
-        .reminder-list { font-size: 0.8rem; color: var(--accent); display: flex; justify-content: space-around; margin-top: 5px; font-weight: bold; }
+        #status { font-size: 0.75rem; color: #555; text-align: center; margin-top: 20px; font-family: monospace; }
     </style>
 </head>
 <body>
@@ -71,38 +67,20 @@
     </div>
 
     <div class="chord-info-row">
-        <div class="chord-box">
-            <span class="inv-text" id="curInv">--</span>
-            <div class="chord-name" id="curName">--</div>
-            <div class="fret-numbers" id="curFrets">--</div>
-        </div>
-        <div class="chord-box next-box">
-            <span class="inv-text" id="nxtInv">--</span>
-            <div class="chord-name" id="nxtName">--</div>
-            <div class="fret-numbers" id="nxtFrets">--</div>
-        </div>
+        <div class="chord-box"><span class="inv-text" id="curInv">--</span><div class="chord-name" id="curName">--</div><div class="fret-numbers" id="curFrets">--</div></div>
+        <div class="chord-box next-box"><span class="inv-text" id="nxtInv">--</span><div class="chord-name" id="nxtName">--</div><div class="fret-numbers" id="nxtFrets">--</div></div>
     </div>
 
     <div class="fretboards-row">
-        <div class="fretboard-wrap">
-            <label style="text-align:center">Current + Ghost Next</label>
-            <div class="neck" id="neckCur"></div>
-        </div>
-        <div class="fretboard-wrap" id="studyNextWrap">
-            <label style="text-align:center">Next Chord Only</label>
-            <div class="neck" id="neckNxt"></div>
-        </div>
+        <div class="fretboard-wrap"><label style="text-align:center">CURRENT + GHOST NEXT</label><div class="neck" id="neckCur"></div></div>
+        <div class="fretboard-wrap" id="studyNextWrap"><label style="text-align:center">NEXT CHORD ONLY</label><div class="neck" id="neckNxt"></div></div>
     </div>
 
     <div class="action-area">
         <button id="mainAction" class="btn-primary">Generate Pair</button>
-        <button id="playAudioBtn" class="btn-audio">Play Both</button>
+        <button id="playAudioBtn" class="btn-audio">Play Audio</button>
     </div>
-
-    <div class="reminder-box">
-        <label>Most Popular Practice Modes</label>
-        <div class="reminder-list"><span>C Major</span><span>G Major</span><span>D Major</span><span>D Minor</span></div>
-    </div>
+    <div id="status">Status: Ready</div>
 </div>
 
 <script>
@@ -124,25 +102,22 @@ function buildNeck(id) {
     for (let i = 0; i < 6; i++) {
         const wire = document.createElement('div');
         wire.className = 'string-wire';
-        wire.style.top = (10 + i * 26) + 'px';
+        wire.style.top = (15 + i * 26) + 'px';
         neck.appendChild(wire);
     }
-    // Add finger dots for current
     for(let i=0; i<3; i++) neck.innerHTML += `<div id="${id}-f-${i}" class="finger"></div>`;
-    // Add ghost dots for neckCur only
     if(id === 'neckCur') for(let i=0; i<3; i++) neck.innerHTML += `<div id="ghost-f-${i}" class="finger ghost"></div>`;
 }
 
 function updateFretboard(v, neckId, isGhost = false) {
-    if(!v) return;
+    if(!v || !v.frets) return;
     const prefix = isGhost ? 'ghost' : neckId;
     const rows = STRING_ROWS[document.getElementById('strings').value];
-    
     for (let i = 0; i < 3; i++) {
         const dot = document.getElementById(`${prefix}-f-${i}`);
         const fret = v.frets[i];
         if (fret >= 0 && fret <= 12) {
-            dot.style.top = (10 + rows[i] * 26) + 'px';
+            dot.style.top = (15 + rows[i] * 26) + 'px';
             if (fret === 0) dot.style.left = '-10px';
             else {
                 const fw = document.querySelector('.fret-column').offsetWidth;
@@ -153,11 +128,73 @@ function updateFretboard(v, neckId, isGhost = false) {
     }
 }
 
-function getScale(k, m) {
-    const r = NOTES.indexOf(k);
+function findVoicing(chord, prevFrets, stringSet) {
+    const base = TUNINGS[stringSet], invs = [[0,1,2],[1,2,0],[2,0,1]], cands = [];
+    invs.forEach((set, idx) => {
+        const ps = set.map(i => chord.pitches[i]);
+        for (let oct = -1; oct <= 2; oct++) {
+            let frets = ps.map((p, i) => ((p - (base[i]%12) + 12)%12) + (oct*12));
+            if (frets.every(f => f >= 0 && f <= 15) && (Math.max(...frets)-Math.min(...frets)) <= 4) {
+                let move = prevFrets ? frets.reduce((s, f, i) => s + Math.abs(f - prevFrets[i]), 0) : Math.abs(frets[0] - 7);
+                cands.push({ name: chord.name, frets, inv: ["Root","1st","2nd"][idx], move });
+            }
+        }
+    });
+    // Final safety: if no voicing found, return a fallback object
+    return cands.sort((a,b) => a.move - b.move)[0] || { name: chord.name, frets: [5,5,5], inv: "Pos", move: 0 };
+}
+
+function generateNew() {
+    const k = document.getElementById('key').value, m = document.getElementById('modeScale').value, ss = document.getElementById('strings').value;
+    const scale = getScale(NOTES.indexOf(k), m);
+    if (!scale.length) return;
+
+    if (appMode === 'study') {
+        const c1 = scale[Math.floor(Math.random()*scale.length)];
+        curV = findVoicing(c1, null, ss);
+        // Ensure nxtV is different and initialized safely
+        let c2;
+        let attempts = 0;
+        do { 
+            c2 = scale[Math.floor(Math.random()*scale.length)]; 
+            attempts++;
+        } while(c2.name === curV.name && attempts < 20);
+        nxtV = findVoicing(c2, curV.frets, ss);
+    } else {
+        // Flow Mode initialization
+        if (!nxtV) {
+            const start = scale[Math.floor(Math.random()*scale.length)];
+            nxtV = findVoicing(start, null, ss);
+        }
+        curV = nxtV;
+        let nD;
+        let attempts = 0;
+        do { 
+            nD = scale[Math.floor(Math.random()*scale.length)]; 
+            attempts++;
+        } while(nD.name === curV.name && attempts < 20);
+        nxtV = findVoicing(nD, curV.frets, ss);
+    }
+
+    // Render Data
+    document.getElementById('curName').innerText = curV.name;
+    document.getElementById('curInv').innerText = curV.inv + " Inv";
+    document.getElementById('curFrets').innerText = curV.frets.join(' ');
+    document.getElementById('nxtName').innerText = nxtV.name;
+    document.getElementById('nxtInv').innerText = nxtV.inv + " Inv";
+    document.getElementById('nxtFrets').innerText = nxtV.frets.join(' ');
+
+    updateFretboard(curV, 'neckCur');
+    updateFretboard(nxtV, 'neckNxt');
+    if(appMode === 'study') updateFretboard(nxtV, 'neckCur', true);
+    else document.querySelectorAll('.ghost').forEach(g => g.style.display = 'none');
+}
+
+function getScale(rIdx, m) {
+    if (rIdx === -1) return [];
     const intervals = m === 'major' ? [0,2,4,5,7,9,11] : [0,2,3,5,7,8,10];
     return intervals.map((s, i) => {
-        const root = (r + s) % 12, t = (r + intervals[(i+2)%7]) % 12, f = (r + intervals[(i+4)%7]) % 12;
+        const root = (rIdx + s) % 12, t = (rIdx + intervals[(i+2)%7]) % 12, f = (rIdx + intervals[(i+4)%7]) % 12;
         let name = NOTES[root];
         if (((t-root+12)%12) === 3) name += "m";
         if (((f-root+12)%12) === 6) name = NOTES[root]+"dim";
@@ -165,83 +202,40 @@ function getScale(k, m) {
     });
 }
 
-function findBestVoicing(chord, prev, sSet) {
-    const base = TUNINGS[sSet], invs = [[0,1,2],[1,2,0],[2,0,1]], cands = [];
-    invs.forEach((set, idx) => {
-        const ps = set.map(i => chord.pitches[i]);
-        for (let oct = -1; oct <= 2; oct++) {
-            let frets = ps.map((p, i) => ((p - (base[i]%12) + 12)%12) + (oct*12));
-            if (frets.every(f => f >= 0 && f <= 15) && (Math.max(...frets)-Math.min(...frets)) <= 4) {
-                let move = prev ? frets.reduce((s, f, i) => s + Math.abs(f - prev[i]), 0) : Math.abs(frets[0] - 7);
-                cands.push({ name: chord.name, frets, inv: ["Root","1st","2nd"][idx], move });
-            }
-        }
-    });
-    return cands.sort((a,b) => a.move - b.move)[0];
-}
-
-function playAudio(frets, t, vol) {
+function playTone(frets, t, vol) {
     const ss = document.getElementById('strings').value;
     frets.forEach((f, i) => {
-        const osc = ctx.createOscillator(), g = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(440 * Math.pow(2, (TUNINGS[ss][i] + f - 69)/12), t);
-        g.gain.setValueAtTime(vol, t);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(t); osc.stop(t + 1.3);
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(440 * Math.pow(2, (TUNINGS[ss][i] + f - 69)/12), t);
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t + 1.3);
     });
 }
 
-function generateNew() {
-    const k = document.getElementById('key').value, m = document.getElementById('modeScale').value, ss = document.getElementById('strings').value;
-    const scale = getScale(k, m);
-    
-    if (appMode === 'study') {
-        const c1 = scale[Math.floor(Math.random()*scale.length)];
-        curV = findBestVoicing(c1, null, ss);
-        let c2; do { c2 = scale[Math.floor(Math.random()*scale.length)]; } while(c2.name === curV.name);
-        nxtV = findBestVoicing(c2, curV.frets, ss);
-    } else {
-        curV = nxtV || findBestVoicing(scale[0], null, ss);
-        let nD; do { nD = scale[Math.floor(Math.random()*scale.length)]; nxtV = findBestVoicing(nD, curV.frets, ss); } while(nxtV.name === curV.name);
-    }
-    
-    document.getElementById('curName').innerText = curV.name;
-    document.getElementById('curInv').innerText = curV.inv;
-    document.getElementById('curFrets').innerText = curV.frets.join(' ');
-    document.getElementById('nxtName').innerText = nxtV.name;
-    document.getElementById('nxtInv').innerText = nxtV.inv;
-    document.getElementById('nxtFrets').innerText = nxtV.frets.join(' ');
-
-    updateFretboard(curV, 'neckCur');
-    updateFretboard(nxtV, 'neckNxt');
-    if(appMode === 'study') updateFretboard(nxtV, 'neckCur', true); // Ghost next on current neck
-}
-
-function scheduler() {
+function runScheduler() {
     if(!isPlaying) return;
     while(nextTime < ctx.currentTime + 0.1) {
         if(beat === 0) {
             generateNew();
-            playAudio(curV.frets, nextTime, 0.05);
+            playTone(curV.frets, nextTime, 0.06);
         }
-        // Click
+        // Metronome Click
         const o = ctx.createOscillator(), g = ctx.createGain();
-        o.frequency.setValueAtTime(beat === 0 ? 800 : 400, nextTime);
+        o.frequency.setValueAtTime(beat === 0 ? 900 : 450, nextTime);
         g.gain.setValueAtTime(0.1, nextTime); g.gain.exponentialRampToValueAtTime(0.0001, nextTime + 0.05);
         o.connect(g); g.connect(ctx.destination);
         o.start(nextTime); o.stop(nextTime + 0.1);
 
         const b = beat;
         setTimeout(() => document.querySelectorAll('.dot').forEach((d,i) => d.classList.toggle('active', i===b)), (nextTime-ctx.currentTime)*1000);
-        nextTime += 60 / parseInt(document.getElementById('bpm').value);
+        nextTime += 60 / (parseInt(document.getElementById('bpm').value) || 80);
         beat = (beat+1)%4;
     }
-    timerId = requestAnimationFrame(scheduler);
+    timerId = requestAnimationFrame(runScheduler);
 }
 
-// Mode Switching Logic
 document.getElementById('modeStudy').onclick = () => {
     appMode = 'study'; isPlaying = false; cancelAnimationFrame(timerId);
     document.getElementById('modeStudy').classList.add('active');
@@ -252,6 +246,7 @@ document.getElementById('modeStudy').onclick = () => {
     document.getElementById('mainAction').innerText = "Generate Pair";
     document.getElementById('mainAction').className = "btn-primary";
     document.getElementById('playAudioBtn').style.display = 'block';
+    document.getElementById('status').innerText = "Status: Study Mode Ready";
 };
 
 document.getElementById('modeFlow').onclick = () => {
@@ -260,12 +255,11 @@ document.getElementById('modeFlow').onclick = () => {
     document.getElementById('modeStudy').classList.remove('active');
     document.getElementById('bpmGroup').style.display = 'block';
     document.getElementById('metronomeUI').style.display = 'block';
-    document.getElementById('studyNextWrap').style.display = 'none'; // Hide second neck in flow to save space
+    document.getElementById('studyNextWrap').style.display = 'none';
     document.getElementById('mainAction').innerText = "Start Practice";
     document.getElementById('mainAction').className = "btn-primary";
     document.getElementById('playAudioBtn').style.display = 'none';
-    // Clear ghost notes
-    document.querySelectorAll('.ghost').forEach(g => g.style.display = 'none');
+    document.getElementById('status').innerText = "Status: Flow Mode Ready";
 };
 
 document.getElementById('mainAction').onclick = async function() {
@@ -275,7 +269,7 @@ document.getElementById('mainAction').onclick = async function() {
     } else {
         if(!isPlaying) {
             isPlaying = true; beat = 0; nxtV = null; nextTime = ctx.currentTime + 0.1;
-            this.innerText = "Stop"; this.className = "btn-stop"; scheduler();
+            this.innerText = "Stop"; this.className = "btn-stop"; runScheduler();
         } else {
             isPlaying = false; cancelAnimationFrame(timerId);
             this.innerText = "Start Practice"; this.className = "btn-primary";
@@ -285,8 +279,8 @@ document.getElementById('mainAction').onclick = async function() {
 
 document.getElementById('playAudioBtn').onclick = async () => {
     if(!ctx) ctx = new AudioContext(); await ctx.resume();
-    if(curV) playAudio(curV.frets, ctx.currentTime, 0.08);
-    if(nxtV) playAudio(nxtV.frets, ctx.currentTime + 1.5, 0.08);
+    if(curV) playTone(curV.frets, ctx.currentTime, 0.08);
+    if(nxtV) playTone(nxtV.frets, ctx.currentTime + 1.2, 0.08);
 };
 
 buildNeck('neckCur');
