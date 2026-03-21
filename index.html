@@ -129,54 +129,85 @@ function updateFretboard(v, neckId, isGhost = false) {
 }
 
 function findVoicing(chord, prevFrets, stringSet) {
-    const base = TUNINGS[stringSet], invs = [[0,1,2],[1,2,0],[2,0,1]], cands = [];
-    invs.forEach((set, idx) => {
-        const ps = set.map(i => chord.pitches[i]);
+    const base = TUNINGS[stringSet];
+    const notes = chord.pitches;
+    // voicinMaps defines the order of notes (Root, 3rd, 5th) on strings S1-S2-S3
+    const voicingMaps = [
+        { name: "Root", map: [2, 1, 0] }, // 5th on S1, 3rd on S2, Root on S3
+        { name: "1st",  map: [0, 2, 1] }, // Root on S1, 5th on S2, 3rd on S3
+        { name: "2nd",  map: [1, 0, 2] }  // 3rd on S1, Root on S2, 5th on S3
+    ];
+    let candidates = [];
+
+    voicingMaps.forEach(v => {
+        const ps = v.map.map(idx => notes[idx]);
         for (let oct = -1; oct <= 2; oct++) {
             let frets = ps.map((p, i) => ((p - (base[i]%12) + 12)%12) + (oct*12));
             if (frets.every(f => f >= 0 && f <= 15) && (Math.max(...frets)-Math.min(...frets)) <= 4) {
                 let move = prevFrets ? frets.reduce((s, f, i) => s + Math.abs(f - prevFrets[i]), 0) : Math.abs(frets[0] - 7);
-                cands.push({ name: chord.name, frets, inv: ["Root","1st","2nd"][idx], move });
+                candidates.push({ name: chord.name, frets, inv: v.name, move });
             }
         }
     });
-    // Final safety: if no voicing found, return a fallback object
-    return cands.sort((a,b) => a.move - b.move)[0] || { name: chord.name, frets: [5,5,5], inv: "Pos", move: 0 };
+    
+    // Sort and return best candidate, or a hard-coded fallback to prevent crash
+    if (candidates.length > 0) {
+        return candidates.sort((a,b) => a.move - b.move)[0];
+    }
+    return { name: chord.name, frets: [5,5,5], inv: "Pos", move: 0 };
+}
+
+function getScale(keyIdx, mode) {
+    if (keyIdx === -1) return [];
+    const intervals = mode === 'major' ? [0,2,4,5,7,9,11] : [0,2,3,5,7,8,10];
+    return intervals.map((s, i) => {
+        const root = (keyIdx + s) % 12;
+        const t = (keyIdx + intervals[(i + 2) % 7]) % 12;
+        const f = (keyIdx + intervals[(i + 4) % 7]) % 12;
+        let name = NOTES[root];
+        if (((t - root + 12) % 12) === 3) name += "m";
+        if (((f - root + 12) % 12) === 6) name = NOTES[root] + "dim";
+        return { name, pitches: [root, t, f] };
+    });
 }
 
 function generateNew() {
-    const k = document.getElementById('key').value, m = document.getElementById('modeScale').value, ss = document.getElementById('strings').value;
-    const scale = getScale(NOTES.indexOf(k), m);
+    const kStr = document.getElementById('key').value;
+    const mStr = document.getElementById('modeScale').value;
+    const ss = document.getElementById('strings').value;
+    const scale = getScale(NOTES.indexOf(kStr), mStr);
+    
     if (!scale.length) return;
 
     if (appMode === 'study') {
-        const c1 = scale[Math.floor(Math.random()*scale.length)];
+        const c1 = scale[Math.floor(Math.random() * scale.length)];
         curV = findVoicing(c1, null, ss);
-        // Ensure nxtV is different and initialized safely
+        
         let c2;
         let attempts = 0;
         do { 
-            c2 = scale[Math.floor(Math.random()*scale.length)]; 
+            c2 = scale[Math.floor(Math.random() * scale.length)]; 
             attempts++;
         } while(c2.name === curV.name && attempts < 20);
         nxtV = findVoicing(c2, curV.frets, ss);
     } else {
-        // Flow Mode initialization
+        // FLOW Mode logic: Chain the next chord
         if (!nxtV) {
-            const start = scale[Math.floor(Math.random()*scale.length)];
-            nxtV = findVoicing(start, null, ss);
+            const startData = scale[Math.floor(Math.random() * scale.length)];
+            nxtV = findVoicing(startData, null, ss);
         }
         curV = nxtV;
+        
         let nD;
         let attempts = 0;
         do { 
-            nD = scale[Math.floor(Math.random()*scale.length)]; 
+            nD = scale[Math.floor(Math.random() * scale.length)]; 
             attempts++;
         } while(nD.name === curV.name && attempts < 20);
         nxtV = findVoicing(nD, curV.frets, ss);
     }
 
-    // Render Data
+    // UI Updates
     document.getElementById('curName').innerText = curV.name;
     document.getElementById('curInv').innerText = curV.inv + " Inv";
     document.getElementById('curFrets').innerText = curV.frets.join(' ');
@@ -186,20 +217,11 @@ function generateNew() {
 
     updateFretboard(curV, 'neckCur');
     updateFretboard(nxtV, 'neckNxt');
-    if(appMode === 'study') updateFretboard(nxtV, 'neckCur', true);
-    else document.querySelectorAll('.ghost').forEach(g => g.style.display = 'none');
-}
-
-function getScale(rIdx, m) {
-    if (rIdx === -1) return [];
-    const intervals = m === 'major' ? [0,2,4,5,7,9,11] : [0,2,3,5,7,8,10];
-    return intervals.map((s, i) => {
-        const root = (rIdx + s) % 12, t = (rIdx + intervals[(i+2)%7]) % 12, f = (rIdx + intervals[(i+4)%7]) % 12;
-        let name = NOTES[root];
-        if (((t-root+12)%12) === 3) name += "m";
-        if (((f-root+12)%12) === 6) name = NOTES[root]+"dim";
-        return { name, pitches: [root, t, f] };
-    });
+    if(appMode === 'study') {
+        updateFretboard(nxtV, 'neckCur', true);
+    } else {
+        document.querySelectorAll('.ghost').forEach(g => g.style.display = 'none');
+    }
 }
 
 function playTone(frets, t, vol) {
@@ -231,7 +253,7 @@ function runScheduler() {
         const b = beat;
         setTimeout(() => document.querySelectorAll('.dot').forEach((d,i) => d.classList.toggle('active', i===b)), (nextTime-ctx.currentTime)*1000);
         nextTime += 60 / (parseInt(document.getElementById('bpm').value) || 80);
-        beat = (beat+1)%4;
+        beat = (beat + 1) % 4;
     }
     timerId = requestAnimationFrame(runScheduler);
 }
